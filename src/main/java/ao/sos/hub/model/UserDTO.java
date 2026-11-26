@@ -71,6 +71,12 @@ public class UserDTO implements Serializable {
         this.email = email;
     }
 
+    /** Cópia sem o hash da password: é a que se guarda na sessão e se mostra nas páginas. */
+    public UserDTO semSenha() {
+        return new UserDTO(id, nome, numeroEstudante, email, papel, activo);
+    }
+
+    /** Hash PBKDF2 da password (nunca a password em texto). */
     public String getSenha() {
         return senha;
     }
