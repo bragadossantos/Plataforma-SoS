@@ -73,6 +73,12 @@
         </ul>
 
         <p style="margin-top: 24px;">
+            <a href="${pageContext.request.contextPath}/login" style="color: var(--cor-marca); font-weight: 600; text-decoration: underline;">
+                Entrar na plataforma (login)
+            </a>
+        </p>
+
+        <p style="margin-top: 24px;">
             👉 <a href="${pageContext.request.contextPath}/users" style="color: var(--cor-marca); font-weight: 600; text-decoration: underline;">
                 Ver ecrã de demonstração prática do UserDTO (MVC)
             </a>
