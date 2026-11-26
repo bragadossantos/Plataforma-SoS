@@ -92,8 +92,16 @@ O código do professor foi escrito para Tomcat 8.5 / Java 1.8 (`javax.*`). Para 
 - Onde está no código: *(preencher no fim)*
 - Limitações conhecidas: *(preencher no fim)* — a apagar por GET e sem token CSRF é o modelo do professor, não é seguro para produção.
 
+## Modo simulado (sem MySQL)
+
+Como a BD local não estava acessível, o `UserServlet` usa por omissão o `UserDAOSimulado` (mesmos métodos
+do `UserDAO`, dados em memória) e a lista mostra um aviso "Modo simulado". Para usar o MySQL: criar a BD
+com `docs/sql/T03-userdb.sql` e arrancar o Tomcat com `SOS_DAO=mysql` e `SOS_DB_PASSWORD`.
+O caminho MySQL **ainda não foi testado**.
+
 ## Registo
 
 | Data | O que foi feito |
 |---|---|
 | 2026-11-23 | Auditoria do `Projecto_Servlet_JSP.txt`, ficha criada, requisitos extraídos |
+| 2026-11-26 | Modo simulado: lista, novo, editar, apagar e erro testados em Tomcat 10 (porta 8082) |

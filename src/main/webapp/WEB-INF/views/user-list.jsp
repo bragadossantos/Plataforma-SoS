@@ -29,6 +29,12 @@
 
     <div class="row">
         <div class="container">
+            <c:if test="${applicationScope.modoSimulado}">
+                <div class="alert alert-warning" role="alert">
+                    Modo simulado: os dados estão em memória e não usam MySQL.
+                    Para usar a base <code>userdb</code>, arrancar o Tomcat com <code>SOS_DAO=mysql</code>.
+                </div>
+            </c:if>
             <h3 class="text-center">List of Users</h3>
             <hr>
             <div class="container text-left">

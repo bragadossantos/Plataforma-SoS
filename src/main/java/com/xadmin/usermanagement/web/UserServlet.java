@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import java.util.List;
 
 import com.xadmin.usermanagement.dao.UserDAO;
+import com.xadmin.usermanagement.dao.UserDAOSimulado;
 import com.xadmin.usermanagement.model.User;
 
 import jakarta.servlet.RequestDispatcher;
@@ -24,7 +25,10 @@ public class UserServlet extends HttpServlet {
 
     @Override
     public void init() {
-        userDAO = new UserDAO();
+        // Sem a variável SOS_DAO=mysql as telas correm com dados em memória, sem precisar de MySQL.
+        boolean simulado = !"mysql".equalsIgnoreCase(System.getenv("SOS_DAO"));
+        userDAO = simulado ? new UserDAOSimulado() : new UserDAO();
+        getServletContext().setAttribute("modoSimulado", simulado);
     }
 
     @Override
