@@ -1,118 +1,116 @@
 package ao.sos.hub.dao;
 
 import ao.sos.hub.model.UserDTO;
+import ao.sos.hub.util.Db;
 
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
+/** Acesso à tabela utilizadores (MySQL). Todos os métodos usam PreparedStatement através de {@link Db}. */
 public class UserDAO {
 
-    private String jdbcURL = "jdbc:mysql://localhost:3306/sos?useSSL=false&serverTimezone=Africa/Luanda&allowPublicKeyRetrieval=true";
-    private String jdbcUsername = "root";
-    private String jdbcPassword = "";
+    private static final String COLUNAS =
+            "id, nome, numero_estudante, email, password_hash, papel, estado, criado_em";
 
-    private static final String INSERT_USERS_SQL = "INSERT INTO utilizadores (nome, numero_estudante, email, papel, activo) VALUES (?, ?, ?, ?, ?);";
-    private static final String SELECT_USER_BY_ID = "SELECT id, nome, numero_estudante, email, papel, activo FROM utilizadores WHERE id = ?;";
-    private static final String SELECT_ALL_USERS = "SELECT id, nome, numero_estudante, email, papel, activo FROM utilizadores;";
-    private static final String DELETE_USERS_SQL = "DELETE FROM utilizadores WHERE id = ?;";
-    private static final String UPDATE_USERS_SQL = "UPDATE utilizadores SET nome = ?, numero_estudante = ?, email = ?, papel = ?, activo = ? WHERE id = ?;";
-
-    public UserDAO() {
+    private static UserDTO mapear(ResultSet rs) throws SQLException {
+        UserDTO u = new UserDTO();
+        u.setId(rs.getLong("id"));
+        u.setNome(rs.getString("nome"));
+        u.setNumeroEstudante(rs.getString("numero_estudante"));
+        u.setEmail(rs.getString("email"));
+        u.setSenha(rs.getString("password_hash"));
+        u.setPapel(rs.getString("papel"));
+        u.setEstado(rs.getString("estado"));
+        u.setCriadoEm(rs.getObject("criado_em", LocalDateTime.class));
+        return u;
     }
 
-    protected Connection getConnection() {
-        Connection connection = null;
-        try {
-            Class.forName("com.mysql.cj.jdbc.Driver");
-            connection = DriverManager.getConnection(jdbcURL, jdbcUsername, jdbcPassword);
-        } catch (SQLException | ClassNotFoundException e) {
-            e.printStackTrace();
-        }
-        return connection;
+    /** Procura a conta para o login, por email (sem distinguir maiúsculas) ou nº de estudante. */
+    public Optional<UserDTO> procurarPorIdentificador(String identificador) {
+        return Db.um("SELECT " + COLUNAS + " FROM utilizadores WHERE email = ? OR numero_estudante = ?",
+                UserDAO::mapear, identificador, identificador);
     }
 
-    public void insertUser(UserDTO user) throws SQLException {
-        try (Connection connection = getConnection();
-             PreparedStatement preparedStatement = connection.prepareStatement(INSERT_USERS_SQL)) {
-            preparedStatement.setString(1, user.getNome());
-            preparedStatement.setString(2, user.getNumeroEstudante());
-            preparedStatement.setString(3, user.getEmail());
-            preparedStatement.setString(4, user.getPapel() != null ? user.getPapel() : "AUTOR");
-            preparedStatement.setBoolean(5, user.isActivo());
-            preparedStatement.executeUpdate();
-        }
+    public Optional<UserDTO> procurarPorId(long id) {
+        return Db.um("SELECT " + COLUNAS + " FROM utilizadores WHERE id = ?", UserDAO::mapear, id);
     }
 
-    public UserDTO selectUser(long id) {
-        UserDTO user = null;
-        try (Connection connection = getConnection();
-             PreparedStatement preparedStatement = connection.prepareStatement(SELECT_USER_BY_ID)) {
-            preparedStatement.setLong(1, id);
-            ResultSet rs = preparedStatement.executeQuery();
-            if (rs.next()) {
-                user = new UserDTO(
-                        rs.getLong("id"),
-                        rs.getString("nome"),
-                        rs.getString("numero_estudante"),
-                        rs.getString("email"),
-                        rs.getString("papel"),
-                        rs.getBoolean("activo")
-                );
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return user;
+    public List<UserDTO> listar() {
+        return Db.listar("SELECT " + COLUNAS + " FROM utilizadores ORDER BY FIELD(estado, 'PENDENTE', 'ACTIVO', 'BLOQUEADO'), nome",
+                UserDAO::mapear);
     }
 
-    public List<UserDTO> selectAllUsers() {
-        List<UserDTO> users = new ArrayList<>();
-        try (Connection connection = getConnection();
-             PreparedStatement preparedStatement = connection.prepareStatement(SELECT_ALL_USERS)) {
-            ResultSet rs = preparedStatement.executeQuery();
-            while (rs.next()) {
-                users.add(new UserDTO(
-                        rs.getLong("id"),
-                        rs.getString("nome"),
-                        rs.getString("numero_estudante"),
-                        rs.getString("email"),
-                        rs.getString("papel"),
-                        rs.getBoolean("activo")
-                ));
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return users;
+    public long contarPorEstado(String estado) {
+        return Db.contar("SELECT COUNT(*) FROM utilizadores WHERE estado = ?", estado);
     }
 
-    public boolean deleteUser(long id) throws SQLException {
-        boolean rowDeleted;
-        try (Connection connection = getConnection();
-             PreparedStatement statement = connection.prepareStatement(DELETE_USERS_SQL)) {
-            statement.setLong(1, id);
-            rowDeleted = statement.executeUpdate() > 0;
-        }
-        return rowDeleted;
+    /** Insere a conta e devolve o id. A password já vem em hash. Lança ErroPlataforma se o email ou nº já existirem. */
+    public long inserir(UserDTO utilizador) {
+        return Db.inserir("INSERT INTO utilizadores (nome, numero_estudante, email, password_hash, papel, estado) VALUES (?, ?, ?, ?, ?, ?)",
+                utilizador.getNome(), utilizador.getNumeroEstudante(), utilizador.getEmail().toLowerCase(),
+                utilizador.getSenha(), utilizador.getPapel(), utilizador.getEstado());
     }
 
-    public boolean updateUser(UserDTO user) throws SQLException {
-        boolean rowUpdated;
-        try (Connection connection = getConnection();
-             PreparedStatement statement = connection.prepareStatement(UPDATE_USERS_SQL)) {
-            statement.setString(1, user.getNome());
-            statement.setString(2, user.getNumeroEstudante());
-            statement.setString(3, user.getEmail());
-            statement.setString(4, user.getPapel());
-            statement.setBoolean(5, user.isActivo());
-            statement.setLong(6, user.getId());
-            rowUpdated = statement.executeUpdate() > 0;
+    public boolean definirEstado(long id, String estado) {
+        return Db.executar("UPDATE utilizadores SET estado = ? WHERE id = ?", estado, id) > 0;
+    }
+
+    public boolean definirPassword(long id, String hash) {
+        return Db.executar("UPDATE utilizadores SET password_hash = ? WHERE id = ?", hash, id) > 0;
+    }
+
+    public boolean existeEmailOuNumero(String email, String numeroEstudante) {
+        return Db.contar("SELECT COUNT(*) FROM utilizadores WHERE email = ? OR numero_estudante = ?",
+                email.toLowerCase(), numeroEstudante) > 0;
+    }
+
+    /** Pesquisa para a gestão de utilizadores: texto (nome, email ou nº), estado e perfil são opcionais. */
+    public List<UserDTO> pesquisar(String texto, String estado, String perfil) {
+        StringBuilder sql = new StringBuilder("SELECT " + COLUNAS + " FROM utilizadores WHERE 1 = 1 ");
+        List<Object> parametros = new ArrayList<>();
+        if (texto != null && !texto.isBlank()) {
+            sql.append("AND (nome LIKE ? OR email LIKE ? OR numero_estudante LIKE ?) ");
+            String padrao = "%" + texto.trim() + "%";
+            parametros.add(padrao);
+            parametros.add(padrao);
+            parametros.add(padrao);
         }
-        return rowUpdated;
+        if (estado != null && !estado.isBlank()) {
+            sql.append("AND estado = ? ");
+            parametros.add(estado);
+        }
+        if (perfil != null && !perfil.isBlank()) {
+            sql.append("AND papel = ? ");
+            parametros.add(perfil);
+        }
+        sql.append("ORDER BY FIELD(estado, 'PENDENTE', 'ACTIVO', 'BLOQUEADO'), nome");
+        return Db.listar(sql.toString(), UserDAO::mapear, parametros.toArray());
+    }
+
+    public void actualizarDados(long id, String nome, String numeroEstudante, String email, String perfil) {
+        Db.executar("UPDATE utilizadores SET nome = ?, numero_estudante = ?, email = ?, papel = ? WHERE id = ?",
+                nome, numeroEstudante, email.toLowerCase(), perfil, id);
+    }
+
+    public void apagar(long id) {
+        Db.executar("DELETE FROM utilizadores WHERE id = ?", id);
+    }
+
+    /** Quantos administradores activos existem (a plataforma nunca pode ficar sem nenhum). */
+    public long contarAdministradoresActivos() {
+        return Db.contar("SELECT COUNT(*) FROM utilizadores WHERE papel = 'ADMIN' AND estado = 'ACTIVO'");
+    }
+
+    public boolean existeOutroComEmailOuNumero(long id, String email, String numeroEstudante) {
+        return Db.contar("SELECT COUNT(*) FROM utilizadores WHERE id <> ? AND (email = ? OR numero_estudante = ?)",
+                id, email.toLowerCase(), numeroEstudante) > 0;
+    }
+
+    public long contarSistemasDoAutor(long id) {
+        return Db.contar("SELECT COUNT(*) FROM sistemas WHERE autor_id = ?", id);
     }
 }

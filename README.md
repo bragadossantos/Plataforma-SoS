@@ -45,29 +45,83 @@ A documentação detalhada encontra-se na pasta [`docs/`](docs/):
 ## 🚀 Como Executar Localmente
 
 ### Pré-requisitos
-* Java JDK 21 instalado e configurado no `PATH`
-* Apache Maven
-* Apache Tomcat 10.1.x
-* MySQL Server 8
+* JDK 17 ou superior (o projecto compila com `--release 17`) e Apache Maven
+* Apache Tomcat 10.1.x (por omissão em `C:\dev\tomcat10`, ou define `CATALINA_HOME`)
+* MySQL Server 8 instalado (só os ficheiros; **não precisas da palavra-passe do teu MySQL**)
 
-### Passos Rápidos
+### Arranque em 1 comando (Windows, PowerShell)
 
-1. **Compilar a aplicação:**
-   ```powershell
-   mvn clean package
-   ```
-2. **Deploy no Tomcat:**
-   Copiar o artefacto gerado `target/ROOT.war` para a pasta `webapps` do Tomcat:
-   ```powershell
-   Copy-Item target\ROOT.war "$env:CATALINA_HOME\webapps\ROOT.war" -Force
-   ```
-3. **Iniciar o Tomcat:**
-   ```powershell
-   & "$env:CATALINA_HOME\bin\startup.bat"
-   ```
-4. Aceder no navegador a `http://localhost:8080/`.
+```powershell
+.\scripts\sos.ps1 tudo
+```
 
-> ⚠️ **Nota de Configuração:** A ligação à base de dados e credenciais do Tomcat Manager devem ser definidas em `src/main/webapp/META-INF/context.xml` (nunca versionado no Git). Consulta o [Guia de Instalação](docs/INSTALACAO-E-DEPLOY.md#14-ligar-a-plataforma-à-bd-jndi) para ver o modelo.
+Na primeira vez o script cria, em `%USERPROFILE%\.sos\` (fora do Git):
+* um **MySQL próprio** do projecto na porta **3317** (não toca no teu serviço MySQL nem no do XAMPP; o script recusa-se a mexer num MySQL que não seja o dele), com a base `sos` e o utilizador `sos_app`;
+* um **Tomcat próprio** na porta **8081** (a 8080 pode estar ocupada, ex.: XAMPP) com o *Tomcat Manager* activo para a plataforma;
+* o ficheiro `sos.properties` com todas as ligações e passwords geradas.
+
+Depois compila (`mvn clean package`), implanta o `ROOT.war` e abre em **http://localhost:8081/**.
+Na primeira execução a aplicação cria as tabelas e as contas de demonstração (`Esquema.java`).
+
+| Comando | O que faz |
+|---|---|
+| `.\scripts\sos.ps1 tudo` | BD + compilar + Tomcat + deploy (pode repetir-se sempre) |
+| `.\scripts\sos.ps1 estado` | mostra o que está a correr |
+| `.\scripts\sos.ps1 parar` | pára o Tomcat e a BD próprios |
+| `.\scripts\sos.ps1 tudo -Porta 8080` | usa outra porta para o Tomcat |
+
+### Testar tudo (sistemas de colegas incluídos)
+
+```powershell
+.\scripts\criar-war-exemplo.ps1        # gera target\exemplos\demo-colega.war e colega-javax.war
+```
+```bash
+# Git Bash: ADMIN_PASS = password do administrador (2024001)
+ADMIN_PASS='...' TESTAR_BD=1 ./scripts/testar-plataforma.sh
+```
+O teste percorre o ciclo real: registo, aprovação, submissão do `.war`, validação, deploy no Tomcat,
+monitorização, parar/iniciar/remover e auditoria (90 verificações).
+
+### Módulos transversais exigidos pelo professor (prova de Janeiro de 2027)
+
+| Módulo | Onde está na plataforma |
+|---|---|
+| **Autenticação e segurança**: registo, login e controlo de acessos | `/registo`, `/login`, `/logout`; palavras-passe com PBKDF2, token CSRF, sessão segura, bloqueio por tentativas; `AuthFilter` exige uma permissão por área |
+| **Administração**: utilizadores, perfis e permissões | `/admin/contas` (criar, pesquisar, editar, perfil, activar, bloquear, eliminar, repor password), `/admin/perfis` (perfis e matriz de permissões) |
+| **Gestão operacional**: registo, consulta, actualização e progresso dos processos | `/autor/submeter` (registo), listas com pesquisa e filtros (consulta), `/autor/sistemas/<id>/editar` e novas versões (actualização), barra de progresso por etapas e histórico de eventos (acompanhamento) |
+
+Ver a ficha [T06](docs/tarefas/T06-modulos-transversais.md).
+
+### O que a plataforma faz
+
+| Quem | Onde | O quê |
+|---|---|---|
+| Visitante | `/` e `/sistemas/<slug>` | vê os sistemas, o estado (No ar, Lento, Em baixo, Parado) e abre-os em `/<slug>/` |
+| Autor | `/registo`, `/autor/submeter`, `/autor/sistemas` | cria conta (fica pendente), submete `.war` + `.sql`, vê o relatório de validação, envia novas versões |
+| Administrador | `/admin/contas`, `/admin/perfis`, `/admin/sistemas`, `/admin/auditoria` | gere utilizadores, perfis e permissões, aprova versões, implanta, pára, inicia, recarrega, remove, cria a base `sos_<slug>` do colega |
+
+As contas de demonstração (criadas só numa BD vazia) são `adriano.tchiloya@isptec.co.ao` (administrador),
+`biblioteca.autor@isptec.co.ao` (autor) e `farmacia.autor@isptec.co.ao` (autor, pendente). As passwords
+não estão no repositório (só o hash); foram entregues ao autor.
+
+### Configuração (produção ou outra máquina)
+
+Ordem de prioridade: variável de ambiente `SOS_<CHAVE>` (ex.: `db.url` → `SOS_DB_URL`) → ficheiro
+indicado em `SOS_CONFIG` → `~/.sos/sos.properties`. Na VM, a BD também pode vir do `DataSource` JNDI
+`java:comp/env/jdbc/sos` (ver [INSTALACAO-E-DEPLOY.md](docs/INSTALACAO-E-DEPLOY.md)).
+
+| Chave | Para quê |
+|---|---|
+| `db.url`, `db.user`, `db.password` | base `sos` da plataforma |
+| `db.admin.url`, `db.admin.user`, `db.admin.password` | criar a base `sos_<slug>` de cada colega (opcional) |
+| `uploads.dir` | onde se guardam os `.war` enviados (fora do `ROOT.war`) |
+| `tomcat.url`, `tomcat.manager.user`, `tomcat.manager.password` | Tomcat Manager (papel `manager-script`) e health checks |
+| `monitor.intervalo` | segundos entre verificações de saúde (por omissão 60) |
+| `registo.dominio` | se definido, só aceita emails desse domínio (ex.: `isptec.co.ao`) |
+
+### Telas das avaliações anteriores
+* `/users`: demonstração do `UserDTO` (T01). `/list`, `/new`: telas JSP do professor (T03), em modo simulado sem MySQL.
+* `/login`: ecrã de login (T04), agora ligado à base de dados.
 
 ---
 
