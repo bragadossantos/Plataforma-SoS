@@ -1,0 +1,246 @@
+/* Componentes das páginas internas (usa as variáveis de base.css). */
+
+.cabecalho { color: #fff; background: var(--cor-marca); }
+
+.cabecalho__interior {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--esp-2) var(--esp-6);
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: var(--esp-3) var(--esp-4);
+}
+
+.cabecalho a { color: #fff; text-decoration: none; }
+.marca { font-size: 18px; font-weight: 700; }
+
+.nav {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: var(--esp-1) var(--esp-4);
+}
+
+.nav a {
+    padding: var(--esp-1) 0;
+    font-size: 15px;
+    border-bottom: 2px solid transparent;
+}
+
+.nav a:hover,
+.nav a[aria-current="page"] { border-bottom-color: #fff; }
+
+.sessao {
+    display: flex;
+    align-items: center;
+    gap: var(--esp-3);
+    font-size: 14px;
+}
+
+.cabecalho :focus-visible { outline-color: #fff; }
+
+.pagina {
+    max-width: 1080px;
+    min-height: 60vh;
+    margin: 0 auto;
+    padding: var(--esp-6) var(--esp-4) var(--esp-8);
+}
+
+.rodape-pagina {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: var(--esp-4);
+    font-size: 13px;
+    color: var(--cor-texto-2);
+    border-top: 1px solid var(--cor-borda);
+}
+
+.migalhas {
+    margin-bottom: var(--esp-3);
+    font-size: 14px;
+    color: var(--cor-texto-2);
+}
+
+.cabeca-pagina {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--esp-3);
+    margin-bottom: var(--esp-4);
+}
+
+.cabeca-pagina h1 { margin: 0; }
+.subtitulo { max-width: 70ch; color: var(--cor-texto-2); }
+
+/* Tabelas */
+
+.tabela-rolavel { overflow-x: auto; }
+
+.tabela {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--cor-superficie);
+    border: 1px solid var(--cor-borda);
+}
+
+.tabela th,
+.tabela td {
+    padding: 10px var(--esp-3);
+    font-size: 14px;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--cor-borda);
+}
+
+.tabela th { font-weight: 600; background: #efeee9; }
+.tabela td .meta { display: block; }
+.tabela .num { text-align: right; }
+
+.meta { font-size: 13px; color: var(--cor-texto-2); }
+
+.resumo {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    max-width: 52ch;
+    color: var(--cor-texto-2);
+}
+
+/* Etiquetas de estado: cor + texto + símbolo, nunca só cor */
+
+.etiqueta-estado {
+    display: inline-block;
+    padding: 2px var(--esp-2);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    border: 1px solid;
+    border-radius: var(--raio);
+}
+
+.etiqueta-estado::before { content: "● "; }
+.etiqueta-estado--ok { color: var(--cor-ok); background: #eaf4ea; border-color: #b9d9bb; }
+.etiqueta-estado--aviso { color: var(--cor-aviso); background: #fdf3e3; border-color: #ecd2a1; }
+.etiqueta-estado--erro { color: var(--cor-erro); background: #fbeceb; border-color: #eab8b4; }
+.etiqueta-estado--neutro { color: var(--cor-texto-2); background: #efeee9; border-color: #d6d4ce; }
+
+.aviso--aviso { color: var(--cor-aviso); background: #fdf3e3; border-color: var(--cor-aviso); }
+
+/* Formulários largos */
+
+.formulario { max-width: 680px; }
+
+.campo textarea,
+.campo select {
+    width: 100%;
+    padding: 10px var(--esp-3);
+    font: inherit;
+    color: var(--cor-texto);
+    background: var(--cor-superficie);
+    border: 1px solid #8c9096;
+    border-radius: var(--raio);
+}
+
+.campo textarea { min-height: 96px; resize: vertical; }
+.campo input[type="file"] { padding: var(--esp-2); }
+.campo-duplo { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-4); }
+.opcoes { display: flex; flex-wrap: wrap; gap: var(--esp-4); margin-bottom: var(--esp-4); }
+.opcoes label { font-weight: 400; }
+.opcoes input { width: auto; margin-right: var(--esp-1); }
+
+.filtros {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--esp-3);
+    margin-bottom: var(--esp-4);
+}
+
+.filtros .campo { margin-bottom: 0; }
+.filtros .campo input,
+.filtros .campo select { min-width: 220px; }
+
+/* Botões e acções */
+
+.botao--pequeno { padding: 4px var(--esp-3); font-size: 14px; }
+.botao--auto { width: auto; }
+
+.botao--perigo {
+    color: var(--cor-erro);
+    background: var(--cor-superficie);
+    border-color: var(--cor-erro);
+}
+
+.botao--perigo:hover { background: #fbeceb; }
+
+.acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--esp-2);
+    align-items: center;
+}
+
+.acoes form { margin: 0; }
+.acoes input[type="text"] { width: 220px; padding: 5px var(--esp-2); font: inherit; border: 1px solid #8c9096; border-radius: var(--raio); }
+
+/* Blocos de conteúdo */
+
+.bloco {
+    margin-bottom: var(--esp-6);
+    padding: var(--esp-6);
+    background: var(--cor-superficie);
+    border: 1px solid var(--cor-borda);
+    border-radius: var(--raio);
+}
+
+.bloco h2 { margin-bottom: var(--esp-4); }
+
+.vazio {
+    padding: var(--esp-6);
+    color: var(--cor-texto-2);
+    text-align: center;
+    background: var(--cor-superficie);
+    border: 1px dashed #bdbab2;
+    border-radius: var(--raio);
+}
+
+.estatisticas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: var(--esp-4);
+    margin-bottom: var(--esp-6);
+}
+
+.estatistica {
+    padding: var(--esp-4);
+    background: var(--cor-superficie);
+    border: 1px solid var(--cor-borda);
+    border-radius: var(--raio);
+}
+
+.estatistica strong { display: block; font-size: 28px; line-height: 1.2; }
+.estatistica span { font-size: 14px; color: var(--cor-texto-2); }
+
+.relatorio { margin: 0; padding: 0; list-style: none; }
+
+.relatorio li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--esp-2) var(--esp-3);
+    padding: var(--esp-2) 0;
+    font-size: 14px;
+    border-bottom: 1px solid var(--cor-borda);
+}
+
+.relatorio .codigo { font-family: var(--fonte-mono); color: var(--cor-texto-2); }
+
+details summary { cursor: pointer; font-weight: 600; }
+details[open] summary { margin-bottom: var(--esp-3); }
+
+@media (max-width: 600px) {
+    .campo-duplo { grid-template-columns: 1fr; }
+    .tabela th, .tabela td { padding: var(--esp-2); }
+}

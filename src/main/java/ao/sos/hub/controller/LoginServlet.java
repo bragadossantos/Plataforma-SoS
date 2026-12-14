@@ -1,13 +1,11 @@
 package ao.sos.hub.controller;
 
-import ao.sos.hub.dao.UserDAO;
-import ao.sos.hub.dao.UtilizadorDAO;
+import ao.sos.hub.service.Auditar;
 import ao.sos.hub.service.AutenticacaoService;
 import ao.sos.hub.service.AutenticacaoService.Resultado;
 import ao.sos.hub.util.Csrf;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
-import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -16,28 +14,23 @@ import java.io.IOException;
 import java.util.Arrays;
 
 @WebServlet(name = "LoginServlet", urlPatterns = "/login")
-public class LoginServlet extends HttpServlet {
+public class LoginServlet extends PaginaServlet {
 
     private static final long serialVersionUID = 1L;
-    private static final String VISTA = "/WEB-INF/views/login.jsp";
     private static final int MAX_IDENTIFICADOR = 100;
     private static final int MAX_PASSWORD = 128;
     private static final int INACTIVIDADE_SEGUNDOS = 30 * 60;
 
-    // SOS_AUTH_FONTE=bd lê as contas do MySQL; sem a variável usa as contas em memória.
-    private final AutenticacaoService autenticacao = new AutenticacaoService(
-            "bd".equals(System.getenv("SOS_AUTH_FONTE"))
-                    ? new UserDAO()::procurarPorIdentificador
-                    : new UtilizadorDAO()::procurarPorIdentificador);
+    private final AutenticacaoService autenticacao = new AutenticacaoService();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        if (jaAutenticado(req)) {
-            resp.sendRedirect(req.getContextPath() + "/painel");
+        if (utilizador(req) != null) {
+            redireccionar(req, resp, "/painel");
             return;
         }
         Csrf.garantir(req.getSession(true));
-        mostrar(req, resp);
+        mostrar(req, resp, "login.jsp");
     }
 
     @Override
@@ -50,32 +43,37 @@ public class LoginServlet extends HttpServlet {
             return;
         }
 
-        String identificador = valor(req, "identificador").trim();
-        char[] password = valor(req, "password").toCharArray();
+        String identificador = parametro(req, "identificador");
+        String password = req.getParameter("password") == null ? "" : req.getParameter("password");
         req.setAttribute("identificador", identificador);
 
-        if (identificador.isEmpty() || password.length == 0
-                || identificador.length() > MAX_IDENTIFICADOR || password.length > MAX_PASSWORD) {
+        if (identificador.isEmpty() || password.isEmpty()
+                || identificador.length() > MAX_IDENTIFICADOR || password.length() > MAX_PASSWORD) {
             recusar(req, resp, HttpServletResponse.SC_BAD_REQUEST,
                     "Preenche o email (ou nº de estudante) e a palavra-passe.");
             return;
         }
 
+        char[] caracteres = password.toCharArray();
         Resultado resultado;
         try {
-            resultado = autenticacao.autenticar(identificador, password);
+            resultado = autenticacao.autenticar(identificador, caracteres);
         } finally {
-            Arrays.fill(password, '\0');
+            Arrays.fill(caracteres, '\0');
         }
 
         switch (resultado.estado()) {
         case OK -> iniciarSessao(req, resp, resultado);
-        case CONTA_INACTIVA -> recusar(req, resp, HttpServletResponse.SC_FORBIDDEN,
-                "A tua conta ainda não está activa. Fala com o administrador da turma.");
+        case CONTA_PENDENTE -> recusar(req, resp, HttpServletResponse.SC_FORBIDDEN,
+                "A tua conta ainda aguarda aprovação do administrador.");
+        case CONTA_BLOQUEADA -> recusar(req, resp, HttpServletResponse.SC_FORBIDDEN,
+                "A tua conta está bloqueada. Fala com o administrador da turma.");
         case BLOQUEADO -> recusar(req, resp, 429,
                 "Demasiadas tentativas. Tenta outra vez dentro de " + resultado.minutosEspera() + " min.");
-        default -> recusar(req, resp, HttpServletResponse.SC_UNAUTHORIZED,
-                "Email, nº de estudante ou palavra-passe incorrectos.");
+        default -> {
+            Auditar.registar(null, identificador, req.getRemoteAddr(), "LOGIN_FALHOU", "Credenciais inválidas");
+            recusar(req, resp, HttpServletResponse.SC_UNAUTHORIZED, "Email, nº de estudante ou palavra-passe incorrectos.");
+        }
         }
     }
 
@@ -87,29 +85,15 @@ public class LoginServlet extends HttpServlet {
         sessao.setAttribute("utilizador", resultado.utilizador());
         sessao.setMaxInactiveInterval(INACTIVIDADE_SEGUNDOS);
         Csrf.gerar(sessao);
-        resp.sendRedirect(req.getContextPath() + "/painel");
+        Auditar.registar(resultado.utilizador().getId(), resultado.utilizador().getEmail(), req.getRemoteAddr(),
+                "LOGIN", "Sessão iniciada");
+        redireccionar(req, resp, "/painel");
     }
 
     private void recusar(HttpServletRequest req, HttpServletResponse resp, int estado, String mensagem)
             throws ServletException, IOException {
         resp.setStatus(estado);
         req.setAttribute("erro", mensagem);
-        mostrar(req, resp);
-    }
-
-    private void mostrar(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        resp.setHeader("Cache-Control", "no-store");
-        resp.setHeader("X-Frame-Options", "DENY");
-        req.getRequestDispatcher(VISTA).forward(req, resp);
-    }
-
-    private boolean jaAutenticado(HttpServletRequest req) {
-        HttpSession sessao = req.getSession(false);
-        return sessao != null && sessao.getAttribute("utilizador") != null;
-    }
-
-    private String valor(HttpServletRequest req, String nome) {
-        String valor = req.getParameter(nome);
-        return valor == null ? "" : valor;
+        mostrar(req, resp, "login.jsp");
     }
 }

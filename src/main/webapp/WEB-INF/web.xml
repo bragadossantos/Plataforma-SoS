@@ -4,7 +4,33 @@
          xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
          version="6.0">
 
-    <!-- Qualquer excepção não tratada nas páginas do professor mostra a Error.jsp. -->
+    <session-config>
+        <session-timeout>30</session-timeout>
+        <cookie-config>
+            <http-only>true</http-only>
+        </cookie-config>
+        <tracking-mode>COOKIE</tracking-mode>
+    </session-config>
+
+    <!-- Páginas da plataforma: erros de infraestrutura e códigos HTTP comuns. -->
+    <error-page>
+        <exception-type>ao.sos.hub.util.ErroPlataforma</exception-type>
+        <location>/WEB-INF/views/erro.jsp</location>
+    </error-page>
+    <error-page>
+        <error-code>403</error-code>
+        <location>/WEB-INF/views/erro.jsp</location>
+    </error-page>
+    <error-page>
+        <error-code>404</error-code>
+        <location>/WEB-INF/views/erro.jsp</location>
+    </error-page>
+    <error-page>
+        <error-code>500</error-code>
+        <location>/WEB-INF/views/erro.jsp</location>
+    </error-page>
+
+    <!-- Páginas do professor (T03): qualquer outra excepção mostra a Error.jsp dele. -->
     <error-page>
         <exception-type>java.lang.Exception</exception-type>
         <location>/WEB-INF/views/Error.jsp</location>

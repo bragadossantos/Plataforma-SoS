@@ -7,6 +7,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Entrar · Plataforma SoS</title>
+    <link rel="icon" href="${base}/static/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="${base}/static/css/base.css">
 </head>
 <body>
@@ -43,6 +44,9 @@
                 <c:if test="${not empty param.saiu}">
                     <p class="aviso aviso--ok" role="status">Sessão terminada.</p>
                 </c:if>
+                <c:if test="${not empty flashTexto}">
+                    <p class="aviso aviso--${flashTipo}" role="status"><c:out value="${flashTexto}" /></p>
+                </c:if>
                 <c:if test="${not empty erro}">
                     <p class="aviso aviso--erro" role="alert"><c:out value="${erro}" /></p>
                 </c:if>
@@ -72,9 +76,10 @@
                 </form>
 
                 <p class="ajuda">
-                    Ainda não tens conta? Nesta fase as contas de autor são criadas pelo
-                    administrador da turma.
+                    Ainda não tens conta? <a href="${base}/registo">Criar conta de autor</a>
+                    (fica pendente até o administrador a aprovar).
                 </p>
+                <p class="ajuda"><a href="${base}/">Ver os sistemas da turma</a> sem iniciar sessão.</p>
                 <p class="rodape">Plataforma SoS · Programação IV · 2026/27</p>
             </div>
         </section>

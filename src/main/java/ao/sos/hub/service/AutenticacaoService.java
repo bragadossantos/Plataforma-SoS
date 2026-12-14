@@ -1,5 +1,6 @@
 package ao.sos.hub.service;
 
+import ao.sos.hub.dao.UserDAO;
 import ao.sos.hub.model.UserDTO;
 import ao.sos.hub.util.PasswordHasher;
 
@@ -10,7 +11,7 @@ import java.util.function.Function;
 
 public class AutenticacaoService {
 
-    public enum Estado { OK, CREDENCIAIS_INVALIDAS, CONTA_INACTIVA, BLOQUEADO }
+    public enum Estado { OK, CREDENCIAIS_INVALIDAS, CONTA_PENDENTE, CONTA_BLOQUEADA, BLOQUEADO }
 
     public record Resultado(Estado estado, UserDTO utilizador, long minutosEspera) {
     }
@@ -23,10 +24,13 @@ public class AutenticacaoService {
     // senão a resposta mais rápida revelava que o utilizador não existe.
     private static final String HASH_FALSO = PasswordHasher.gerarHash("sem-conta".toCharArray());
 
-    // De onde vêm as contas: UtilizadorDAO (memória) ou UserDAO (MySQL); ambos têm esta forma.
     private final Function<String, Optional<UserDTO>> fonteContas;
     // identificador -> {falhas seguidas, instante em que o bloqueio termina}
     private final Map<String, long[]> falhas = new ConcurrentHashMap<>();
+
+    public AutenticacaoService() {
+        this(new UserDAO()::procurarPorIdentificador);
+    }
 
     public AutenticacaoService(Function<String, Optional<UserDTO>> fonteContas) {
         this.fonteContas = fonteContas;
@@ -51,11 +55,12 @@ public class AutenticacaoService {
 
         falhas.remove(chave);
         UserDTO c = conta.get();
-        // A conta inactiva só é revelada a quem sabe a password; não dá para descobrir contas à sorte.
-        if (!c.isActivo()) {
-            return new Resultado(Estado.CONTA_INACTIVA, null, 0);
-        }
-        return new Resultado(Estado.OK, c.semSenha(), 0);
+        // O estado da conta só é revelado a quem sabe a password; não dá para descobrir contas à sorte.
+        return switch (c.getEstado()) {
+            case UserDTO.ESTADO_ACTIVO -> new Resultado(Estado.OK, c.semSenha(), 0);
+            case UserDTO.ESTADO_BLOQUEADO -> new Resultado(Estado.CONTA_BLOQUEADA, null, 0);
+            default -> new Resultado(Estado.CONTA_PENDENTE, null, 0);
+        };
     }
 
     private long msAteDesbloqueio(String chave) {
