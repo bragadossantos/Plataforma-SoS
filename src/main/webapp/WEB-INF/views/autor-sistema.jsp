@@ -9,12 +9,22 @@
 
 <div class="cabeca-pagina">
     <h1><c:out value="${sistema.nome}" /></h1>
-    <span class="etiqueta-estado ${sistema.classeEstado}"><c:out value="${sistema.estadoPublico}" /></span>
+    <div class="acoes">
+        <span class="etiqueta-estado ${sistema.classeEstado}"><c:out value="${sistema.estadoPublico}" /></span>
+        <c:if test="${sistema.estado != 'REMOVIDA'}">
+            <a class="botao botao--secundario botao--pequeno" href="${base}/autor/sistemas/${sistema.id}/editar">Editar dados</a>
+        </c:if>
+    </div>
 </div>
 
 <c:if test="${not empty sistema.motivo}">
     <p class="aviso aviso--aviso"><c:out value="${sistema.motivo}" /></p>
 </c:if>
+
+<section class="bloco" aria-labelledby="t-progresso">
+    <h2 id="t-progresso">Progresso do processo</h2>
+    <jsp:include page="/WEB-INF/views/partials/progresso.jsp" />
+</section>
 
 <section class="bloco" aria-labelledby="t-dados">
     <h2 id="t-dados">Dados</h2>
@@ -52,6 +62,11 @@
             </c:forEach>
         </c:otherwise>
     </c:choose>
+</section>
+
+<section class="bloco" aria-labelledby="t-historico">
+    <h2 id="t-historico">Histórico</h2>
+    <jsp:include page="/WEB-INF/views/partials/historico.jsp" />
 </section>
 
 <c:if test="${not sistema.externo and sistema.estado != 'REMOVIDA'}">

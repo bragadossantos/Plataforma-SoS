@@ -1,12 +1,26 @@
 -- Esquema da Plataforma SoS (MySQL 8). Corre no arranque da aplicação; é seguro repetir.
 
+CREATE TABLE IF NOT EXISTS perfis (
+    codigo     VARCHAR(30)  NOT NULL PRIMARY KEY,
+    nome       VARCHAR(60)  NOT NULL,
+    descricao  VARCHAR(200) NULL,
+    sistema    BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE TABLE IF NOT EXISTS perfil_permissoes (
+    perfil     VARCHAR(30) NOT NULL,
+    permissao  VARCHAR(40) NOT NULL,
+    PRIMARY KEY (perfil, permissao),
+    CONSTRAINT fk_pp_perfil FOREIGN KEY (perfil) REFERENCES perfis (codigo) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS utilizadores (
     id               BIGINT AUTO_INCREMENT PRIMARY KEY,
     nome             VARCHAR(120) NOT NULL,
     numero_estudante VARCHAR(20)  NOT NULL UNIQUE,
     email            VARCHAR(160) NOT NULL UNIQUE,
     password_hash    VARCHAR(200) NOT NULL,
-    papel            ENUM('ADMIN', 'AUTOR') NOT NULL DEFAULT 'AUTOR',
+    papel            VARCHAR(30) NOT NULL DEFAULT 'AUTOR',
     estado           ENUM('PENDENTE', 'ACTIVO', 'BLOQUEADO') NOT NULL DEFAULT 'PENDENTE',
     criado_em        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -67,4 +81,15 @@ CREATE TABLE IF NOT EXISTS auditoria (
     ip             VARCHAR(45)  NULL,
     quando         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX ix_auditoria (quando)
+);
+
+CREATE TABLE IF NOT EXISTS eventos_sistema (
+    id          BIGINT AUTO_INCREMENT PRIMARY KEY,
+    sistema_id  BIGINT NOT NULL,
+    quando      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    utilizador  VARCHAR(160) NULL,
+    evento      VARCHAR(80)  NOT NULL,
+    detalhe     VARCHAR(500) NULL,
+    INDEX ix_evento (sistema_id, quando),
+    CONSTRAINT fk_evento_sistema FOREIGN KEY (sistema_id) REFERENCES sistemas (id)
 );

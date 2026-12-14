@@ -3,6 +3,7 @@ package ao.sos.hub.controller;
 import ao.sos.hub.dao.SistemaDAO;
 import ao.sos.hub.dao.UserDAO;
 import ao.sos.hub.dao.VersaoDAO;
+import ao.sos.hub.model.Permissao;
 import ao.sos.hub.model.UserDTO;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -25,7 +26,7 @@ public class PainelServlet extends PaginaServlet {
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         UserDTO eu = utilizador(req);
         req.setAttribute("meus", sistemas.doAutor(eu.getId()));
-        if (eu.isAdmin()) {
+        if (tem(req, Permissao.SISTEMAS_GERIR) || tem(req, Permissao.CONTAS_GERIR)) {
             req.setAttribute("contasPendentes", utilizadores.contarPorEstado(UserDTO.ESTADO_PENDENTE));
             req.setAttribute("versoesPorAprovar", versoes.contarPorAprovar());
             req.setAttribute("sistemasActivos", sistemas.contarPorEstado("ACTIVA"));

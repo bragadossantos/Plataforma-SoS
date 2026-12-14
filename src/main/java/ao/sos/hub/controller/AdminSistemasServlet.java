@@ -1,5 +1,6 @@
 package ao.sos.hub.controller;
 
+import ao.sos.hub.dao.EventoDAO;
 import ao.sos.hub.dao.SistemaDAO;
 import ao.sos.hub.dao.VersaoDAO;
 import ao.sos.hub.model.Sistema;
@@ -8,6 +9,7 @@ import ao.sos.hub.service.BaseDadosColegaService;
 import ao.sos.hub.service.DeployService;
 import ao.sos.hub.service.DeployService.Resultado;
 import ao.sos.hub.service.ErroNegocio;
+import ao.sos.hub.service.Eventos;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -15,6 +17,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
 import java.util.Optional;
+import java.util.Set;
 
 /** Gestão dos sistemas pelo administrador: aprovar e implantar (RF22), parar, iniciar, recarregar e remover (RF23). */
 @WebServlet(name = "AdminSistemasServlet", urlPatterns = "/admin/sistemas/*")
@@ -23,7 +26,10 @@ public class AdminSistemasServlet extends PaginaServlet {
     private static final long serialVersionUID = 1L;
 
     private final SistemaDAO sistemas = new SistemaDAO();
+    private static final Set<String> ESTADOS = Set.of("SUBMETIDA", "VALIDADA", "REJEITADA", "ACTIVA", "PARADA", "FALHOU", "REMOVIDA");
+
     private final VersaoDAO versoes = new VersaoDAO();
+    private final EventoDAO eventos = new EventoDAO();
     private final DeployService deploy = new DeployService();
     private final BaseDadosColegaService baseDados = new BaseDadosColegaService();
 
@@ -31,7 +37,10 @@ public class AdminSistemasServlet extends PaginaServlet {
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String caminho = req.getPathInfo();
         if (caminho == null || caminho.equals("/")) {
-            req.setAttribute("todos", sistemas.todos());
+            String estado = parametro(req, "estado");
+            req.setAttribute("todos", sistemas.pesquisar(parametro(req, "q"), ESTADOS.contains(estado) ? estado : "", null));
+            req.setAttribute("q", parametro(req, "q"));
+            req.setAttribute("estadoEscolhido", estado);
             mostrar(req, resp, "admin-sistemas.jsp");
             return;
         }
@@ -42,6 +51,7 @@ public class AdminSistemasServlet extends PaginaServlet {
         }
         req.setAttribute("sistema", encontrado.get());
         req.setAttribute("versoes", versoes.doSistema(encontrado.get().getId()));
+        req.setAttribute("eventos", eventos.doSistema(encontrado.get().getId()));
         mostrar(req, resp, "admin-sistema.jsp");
     }
 
@@ -62,6 +72,7 @@ public class AdminSistemasServlet extends PaginaServlet {
             Resultado resultado = executar(req, accao, s);
             Auditar.registar(req, "SISTEMA_" + accao.toUpperCase(),
                     s.getSlug() + (resultado.ok() ? " — ok" : " — falhou: " + resultado.mensagem()));
+            Eventos.registar(req, s.getId(), eventoDe(accao, resultado.ok()), resultado.ok() ? resumo(accao, resultado.mensagem()) : resultado.mensagem());
             mensagem(req, resultado.ok() ? "ok" : "erro", resultado.mensagem());
         } catch (ErroNegocio e) {
             mensagem(req, "erro", e.getMessage());
@@ -90,6 +101,26 @@ public class AdminSistemasServlet extends PaginaServlet {
             case "remover" -> deploy.remover(s.getId());
             default -> throw new ErroNegocio("Acção desconhecida.");
         };
+    }
+
+    private static String eventoDe(String accao, boolean ok) {
+        String evento = switch (accao) {
+            case "aprovar" -> "Aprovado e implantado";
+            case "aprovar-externo" -> "Publicado no portal";
+            case "rejeitar" -> "Rejeitado pelo administrador";
+            case "parar" -> "Parado";
+            case "iniciar" -> "Iniciado";
+            case "recarregar" -> "Recarregado";
+            case "remover" -> "Removido";
+            case "criar-bd" -> "Base de dados criada";
+            default -> accao;
+        };
+        return ok ? evento : "Falhou: " + evento.toLowerCase();
+    }
+
+    /** O resumo do evento não leva a password da base de dados que a mensagem mostra ao administrador. */
+    private static String resumo(String accao, String mensagem) {
+        return "criar-bd".equals(accao) ? "Base de dados e utilizador criados." : mensagem;
     }
 
     private Optional<Long> idDoCaminho(String caminho) {

@@ -17,6 +17,11 @@
     <p class="aviso aviso--aviso"><c:out value="${sistema.motivo}" /></p>
 </c:if>
 
+<section class="bloco" aria-labelledby="t-progresso">
+    <h2 id="t-progresso">Progresso do processo</h2>
+    <jsp:include page="/WEB-INF/views/partials/progresso.jsp" />
+</section>
+
 <section class="bloco" aria-labelledby="t-dados">
     <h2 id="t-dados">Dados</h2>
     <dl class="dados">
@@ -113,6 +118,11 @@
             </c:forEach>
         </c:otherwise>
     </c:choose>
+</section>
+
+<section class="bloco" aria-labelledby="t-historico">
+    <h2 id="t-historico">Histórico</h2>
+    <jsp:include page="/WEB-INF/views/partials/historico.jsp" />
 </section>
 
 <jsp:include page="/WEB-INF/views/partials/fim.jsp" />

@@ -19,11 +19,13 @@ public class SistemaDAO {
 
     private static Sistema mapear(ResultSet rs) throws SQLException {
         int latencia = rs.getInt("latencia_ms");
+        // wasNull() só vale logo a seguir à leitura da coluna; depois de outras leituras já não diz nada.
+        Integer latenciaMs = rs.wasNull() ? null : latencia;
         return new Sistema(rs.getLong("id"), rs.getString("slug"), rs.getString("nome"), rs.getString("descricao"),
                 rs.getString("categoria"), rs.getString("tipo"), rs.getString("url_externa"),
                 rs.getString("demo_credenciais"), rs.getString("autores"), rs.getString("estado"),
                 rs.getString("motivo"), rs.getLong("autor_id"), rs.getString("autor_nome"), rs.getString("saude"),
-                rs.wasNull() ? null : latencia, rs.getObject("verificado_em", LocalDateTime.class),
+                latenciaMs, rs.getObject("verificado_em", LocalDateTime.class),
                 rs.getObject("criado_em", LocalDateTime.class));
     }
 
@@ -110,5 +112,39 @@ public class SistemaDAO {
                 sistemaId, estado, latenciaMs, http);
         // Guarda só as últimas verificações de cada sistema, para a tabela não crescer sem fim.
         Db.executar("DELETE FROM verificacoes WHERE sistema_id = ? AND quando < NOW() - INTERVAL 2 DAY", sistemaId);
+    }
+
+    /**
+     * Consulta de processos: pesquisa por texto e filtro por estado. Com autorId só devolve os desse autor
+     * (e esconde os removidos, a não ser que se peça esse estado); sem autorId devolve todos.
+     */
+    public List<Sistema> pesquisar(String texto, String estado, Long autorId) {
+        StringBuilder sql = new StringBuilder(SELECCIONAR + "WHERE 1 = 1 ");
+        List<Object> parametros = new ArrayList<>();
+        if (texto != null && !texto.isBlank()) {
+            sql.append("AND (s.nome LIKE ? OR s.slug LIKE ? OR s.autores LIKE ?) ");
+            String padrao = "%" + texto.trim() + "%";
+            parametros.add(padrao);
+            parametros.add(padrao);
+            parametros.add(padrao);
+        }
+        if (estado != null && !estado.isBlank()) {
+            sql.append("AND s.estado = ? ");
+            parametros.add(estado);
+        } else if (autorId != null) {
+            sql.append("AND s.estado <> 'REMOVIDA' ");
+        }
+        if (autorId != null) {
+            sql.append("AND s.autor_id = ? ");
+            parametros.add(autorId);
+        }
+        sql.append("ORDER BY FIELD(s.estado, 'VALIDADA', 'SUBMETIDA', 'ACTIVA', 'PARADA', 'FALHOU', 'REJEITADA', 'REMOVIDA'), s.nome");
+        return Db.listar(sql.toString(), SistemaDAO::mapear, parametros.toArray());
+    }
+
+    public void actualizarDados(long id, String nome, String descricao, String categoria, String urlExterna,
+            String demoCredenciais, String autores) {
+        Db.executar("UPDATE sistemas SET nome = ?, descricao = ?, categoria = ?, url_externa = ?, demo_credenciais = ?, autores = ? WHERE id = ?",
+                nome, descricao, categoria, urlExterna, demoCredenciais, autores, id);
     }
 }

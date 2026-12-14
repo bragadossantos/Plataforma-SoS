@@ -8,7 +8,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Entrar · Plataforma SoS</title>
     <link rel="icon" href="${base}/static/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="${base}/static/css/base.css">
+    <link rel="stylesheet" href="${base}/static/css/base.css?v=${applicationScope.versaoRecursos}">
 </head>
 <body>
     <main class="login">
@@ -84,6 +84,6 @@
             </div>
         </section>
     </main>
-    <script src="${base}/static/js/login.js"></script>
+    <script src="${base}/static/js/login.js?v=${applicationScope.versaoRecursos}"></script>
 </body>
 </html>

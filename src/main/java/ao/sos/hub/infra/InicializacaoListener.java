@@ -20,6 +20,8 @@ public class InicializacaoListener implements ServletContextListener {
 
     @Override
     public void contextInitialized(ServletContextEvent evento) {
+        // Muda a cada arranque: os navegadores deixam de usar o CSS/JS antigo guardado em cache.
+        evento.getServletContext().setAttribute("versaoRecursos", String.valueOf(System.currentTimeMillis()));
         try {
             Esquema.iniciar();
             Files.createDirectories(pastaUploads());

@@ -58,6 +58,54 @@ JAUT="$TMP/aut.txt"
 ok "conta aprovada entra" "$(entrar "$JAUT" "T$S" "$PASS")" 302
 ok "autor não acede a /admin" "$(codigo -b "$JAUT" $U/admin/contas)" 403
 
+echo "== Perfis, permissões e utilizadores (módulo de administração)"
+ok "página de perfis abre" "$(codigo -b "$JADM" $U/admin/perfis)" 200
+tem "perfis ADMIN e AUTOR existem" "$(curl -s -b "$JADM" $U/admin/perfis)" "Gerir perfis e permissões"
+PERF="MONITOR_$S"
+T=$(curl -s -b "$JADM" $U/admin/perfis | csrf)
+ok "admin cria um perfil só com AUDITORIA_VER" "$(codigo -b "$JADM" -c "$JADM" --data-urlencode "_csrf=$T" -d "accao=criar&codigo=$PERF&permissoes=AUDITORIA_VER" --data-urlencode "nome=Monitor $S" --data-urlencode "descricao=So ve a auditoria" $U/admin/perfis)" 302
+tem "o perfil aparece na lista" "$(curl -s -b "$JADM" $U/admin/perfis)" "$PERF"
+T=$(token "$JADM" $U/admin/contas/novo)
+ok "admin cria um utilizador com esse perfil" "$(codigo -b "$JADM" -c "$JADM" --data-urlencode "_csrf=$T" --data-urlencode "nome=Monitor Teste" -d "numeroEstudante=M$S&email=monitor$S@isptec.co.ao&perfil=$PERF&password=Monitor-$S-pw&confirmacao=Monitor-$S-pw" $U/admin/contas/novo)" 302
+JMON="$TMP/mon.txt"
+ok "utilizador com o perfil novo entra" "$(entrar "$JMON" "M$S" "Monitor-$S-pw")" 302
+ok "o perfil novo vê a auditoria" "$(codigo -b "$JMON" $U/admin/auditoria)" 200
+ok "o perfil novo não gere utilizadores" "$(codigo -b "$JMON" $U/admin/contas)" 403
+ok "o perfil novo não gere perfis" "$(codigo -b "$JMON" $U/admin/perfis)" 403
+ok "o perfil novo não gere sistemas" "$(codigo -b "$JMON" $U/admin/sistemas)" 403
+ok "o perfil novo não submete sistemas" "$(codigo -b "$JMON" $U/autor/submeter)" 403
+tem "a navegação só mostra o que o perfil pode" "$(curl -s -b "$JMON" $U/painel)" "Auditoria"
+T=$(curl -s -b "$JADM" $U/admin/perfis | csrf)
+ok "admin tira a permissão ao perfil" "$(codigo -b "$JADM" -c "$JADM" --data-urlencode "_csrf=$T" -d "accao=guardar&codigo=$PERF" --data-urlencode "nome=Monitor $S" $U/admin/perfis)" 302
+ok "sem a permissão, perde o acesso logo (sem novo login)" "$(codigo -b "$JMON" $U/admin/auditoria)" 403
+T=$(curl -s -b "$JADM" $U/admin/perfis | csrf)
+codigo -b "$JADM" -c "$JADM" --data-urlencode "_csrf=$T" -d "accao=apagar&codigo=$PERF" $U/admin/perfis >/dev/null
+tem "perfil com utilizadores não se apaga" "$(curl -s -b "$JADM" $U/admin/perfis)" "com este perfil"
+LISTA=$(curl -s -b "$JADM" "$U/admin/contas?q=monitor$S")
+tem "pesquisa de utilizadores" "$LISTA" "Monitor Teste"
+IDMON=$(echo "$LISTA" | grep -o 'contas/[0-9]*"' | head -1 | grep -o '[0-9]*')
+T=$(token "$JADM" $U/admin/contas/$IDMON)
+ok "admin edita o utilizador (muda o perfil)" "$(codigo -b "$JADM" -c "$JADM" --data-urlencode "_csrf=$T" --data-urlencode "nome=Monitor Editado" -d "numeroEstudante=M$S&email=monitor$S@isptec.co.ao&perfil=AUTOR" $U/admin/contas/$IDMON)" 302
+tem "filtro por perfil mostra a alteração" "$(curl -s -b "$JADM" "$U/admin/contas?q=monitor$S&perfil=AUTOR")" "Monitor Editado"
+T=$(curl -s -b "$JADM" $U/admin/contas | csrf)
+ok "admin elimina o utilizador" "$(codigo -b "$JADM" -c "$JADM" --data-urlencode "_csrf=$T" -d "id=$IDMON&accao=apagar" $U/admin/contas)" 302
+# A mensagem "Conta de ... eliminada" também contém o nome; por isso procura-se a ligação da linha da tabela.
+ok "utilizador eliminado já não existe" "$(curl -s -b "$JADM" "$U/admin/contas?q=monitor$S" | grep -c "contas/$IDMON\"")" 0
+T=$(curl -s -b "$JADM" $U/admin/perfis | csrf)
+codigo -b "$JADM" -c "$JADM" --data-urlencode "_csrf=$T" -d "accao=apagar&codigo=$PERF" $U/admin/perfis >/dev/null
+ok "perfil sem utilizadores já se apaga" "$(curl -s -b "$JADM" $U/admin/perfis | grep -c "$PERF")" 0
+NADM=$(curl -s -b "$JADM" "$U/admin/contas?perfil=ADMIN&estado=ACTIVO" | grep -c 'value="repor"')
+if [ "$NADM" = 1 ]; then
+  IDADM=$(curl -s -b "$JADM" "$U/admin/contas?q=2024001" | grep -o 'contas/[0-9]*"' | head -1 | grep -o '[0-9]*')
+  T=$(token "$JADM" $U/admin/contas/$IDADM)
+  tem "o último administrador não se despromove" "$(curl -s -b "$JADM" -c "$JADM" --data-urlencode "_csrf=$T" --data-urlencode "nome=Adriano Tchiloya" -d "numeroEstudante=2024001&email=adriano.tchiloya@isptec.co.ao&perfil=AUTOR" $U/admin/contas/$IDADM)" "pelo menos um administrador activo"
+  T=$(curl -s -b "$JADM" $U/admin/contas | csrf)
+  codigo -b "$JADM" -c "$JADM" --data-urlencode "_csrf=$T" -d "id=$IDADM&accao=bloquear" $U/admin/contas >/dev/null
+  tem "o administrador não se bloqueia a si próprio" "$(curl -s -b "$JADM" $U/admin/contas)" "própria conta"
+else
+  echo "      (há $NADM administradores activos: teste do último administrador ignorado para não alterar dados reais)"
+fi
+
 echo "== Submissão de sistemas"
 SLUG="demo-$S"
 submeter() { # slug war nome  -> código HTTP; cabeçalho Location em $TMP/loc
@@ -104,6 +152,25 @@ for i in $(seq 1 20); do
 done
 tem "monitorização: estado No ar" "$(curl -s $U/sistemas/$SLUG)" "No ar"
 
+echo "== Gestão operacional: consulta, actualização e progresso"
+ADET=$(curl -s -b "$JADM" $U/admin/sistemas/$IDSIS)
+tem "progresso do processo a 100%" "$ADET" "100%</strong>"
+ok "as 4 etapas estão concluídas" "$(echo "$ADET" | grep -c 'etapa--feito')" 4
+tem "histórico: submissão" "$ADET" "Submetido"
+tem "histórico: validação" "$ADET" "Validado"
+tem "histórico: deploy" "$ADET" "Aprovado e implantado"
+tem "histórico: saúde registada pelo monitor" "$ADET" "Estado de saúde: No ar"
+tem "pesquisa de sistemas (admin)" "$(curl -s -b "$JADM" "$U/admin/sistemas?q=$SLUG")" "Demo Colega $S"
+tem "filtro por estado (autor)" "$(curl -s -b "$JAUT" "$U/autor/sistemas?estado=REJEITADA")" "Colega Javax $S"
+ok "o filtro exclui os outros estados" "$(curl -s -b "$JAUT" "$U/autor/sistemas?estado=REJEITADA" | grep -c "Demo Colega $S")" 0
+tem "o progresso aparece na lista" "$(curl -s -b "$JAUT" $U/autor/sistemas)" "role=\"progressbar\""
+EDIT=$(curl -s -b "$JAUT" $U/autor/sistemas/$IDSIS/editar); T=$(echo "$EDIT" | csrf)
+tem "página de edição abre" "$EDIT" "Editar dados do sistema"
+ok "autor actualiza os dados do sistema" "$(codigo -b "$JAUT" -c "$JAUT" --data-urlencode "_csrf=$T" --data-urlencode "nome=Demo Editado $S" --data-urlencode "descricao=Descrição actualizada pelo autor durante o teste." --data-urlencode "categoria=Saúde" --data-urlencode "autores=Aluno Teste (T$S)" --data-urlencode "demoCredenciais=novo / novo" $U/autor/sistemas/$IDSIS/editar)" 302
+tem "o portal mostra o novo nome" "$(curl -s $U/)" "Demo Editado $S"
+tem "o histórico regista a actualização" "$(curl -s -b "$JAUT" $U/autor/sistemas/$IDSIS)" "Dados actualizados"
+ok "edição sem token CSRF é recusada" "$(codigo -b "$JAUT" --data-urlencode "nome=x" $U/autor/sistemas/$IDSIS/editar)" 403
+
 echo "== Ciclo de vida"
 accao() { local t; t=$(curl -s -b "$JADM" $U/admin/sistemas/$IDSIS | csrf); codigo -b "$JADM" -c "$JADM" --data-urlencode "_csrf=$t" -d "accao=$1" $U/admin/sistemas/$IDSIS; }
 ok "admin pára o sistema" "$(accao parar)" 302
@@ -135,7 +202,7 @@ tem "auditoria regista o deploy" "$AUD" "SISTEMA_APROVAR"
 echo "== Limpeza"
 ok "admin remove o sistema" "$(accao remover)" 302
 ok "sistema removido deixa de responder" "$(codigo $U/$SLUG/)" 404
-ok "sistema removido sai do portal" "$(curl -s $U/ | grep -c "Demo Colega $S")" 0
+ok "sistema removido sai do portal" "$(curl -s $U/ | grep -c "Demo Editado $S")" 0
 T=$(curl -s -b "$JADM" $U/admin/contas | csrf)
 codigo -b "$JADM" -c "$JADM" --data-urlencode "_csrf=$T" -d "id=$IDCONTA&accao=bloquear" $U/admin/contas >/dev/null
 ok "conta de teste bloqueada deixa de entrar" "$(entrar "$TMP/b.txt" "T$S" "$PASS")" 403

@@ -7,10 +7,12 @@
 
 <div class="cabeca-pagina">
     <h1>Olá, <c:out value="${utilizador.nome}" /></h1>
-    <a class="botao botao--primario botao--auto" href="${base}/autor/submeter">Submeter sistema</a>
+    <c:if test="${sessionScope.permissoes.contains('SISTEMAS_SUBMETER')}">
+        <a class="botao botao--primario botao--auto" href="${base}/autor/submeter">Submeter sistema</a>
+    </c:if>
 </div>
 
-<c:if test="${utilizador.admin}">
+<c:if test="${sessionScope.permissoes.contains('CONTAS_GERIR') or sessionScope.permissoes.contains('SISTEMAS_GERIR')}">
     <div class="estatisticas">
         <div class="estatistica"><strong><c:out value="${contasPendentes}" /></strong><span>contas por aprovar</span></div>
         <div class="estatistica"><strong><c:out value="${versoesPorAprovar}" /></strong><span>versões por aprovar</span></div>
@@ -19,9 +21,10 @@
         <div class="estatistica"><strong><c:out value="${sistemasEmBaixo}" /></strong><span>em baixo</span></div>
     </div>
     <p class="acoes">
-        <a href="${base}/admin/contas">Gerir contas</a> ·
-        <a href="${base}/admin/sistemas">Gerir sistemas</a> ·
-        <a href="${base}/admin/auditoria">Ver auditoria</a>
+        <c:if test="${sessionScope.permissoes.contains('CONTAS_GERIR')}"><a href="${base}/admin/contas">Gerir utilizadores</a> · </c:if>
+        <c:if test="${sessionScope.permissoes.contains('PERFIS_GERIR')}"><a href="${base}/admin/perfis">Perfis e permissões</a> · </c:if>
+        <c:if test="${sessionScope.permissoes.contains('SISTEMAS_GERIR')}"><a href="${base}/admin/sistemas">Gerir sistemas</a> · </c:if>
+        <c:if test="${sessionScope.permissoes.contains('AUDITORIA_VER')}"><a href="${base}/admin/auditoria">Ver auditoria</a></c:if>
     </p>
 </c:if>
 
@@ -30,11 +33,12 @@
     <dl class="dados">
         <dt>Email</dt><dd><c:out value="${utilizador.email}" /></dd>
         <dt>Nº de estudante</dt><dd><c:out value="${utilizador.numeroEstudante}" /></dd>
-        <dt>Papel</dt><dd><c:out value="${utilizador.admin ? 'Administrador' : 'Autor'}" /></dd>
+        <dt>Perfil</dt><dd><c:out value="${utilizador.papel}" /></dd>
         <dt>Estado</dt><dd><span class="etiqueta-estado etiqueta-estado--ok">Activa</span></dd>
     </dl>
 </section>
 
+<c:if test="${sessionScope.permissoes.contains('SISTEMAS_SUBMETER')}">
 <section class="bloco" aria-labelledby="t-sistemas">
     <h2 id="t-sistemas">Os teus sistemas</h2>
     <c:choose>
@@ -59,5 +63,6 @@
         </c:otherwise>
     </c:choose>
 </section>
+</c:if>
 
 <jsp:include page="/WEB-INF/views/partials/fim.jsp" />

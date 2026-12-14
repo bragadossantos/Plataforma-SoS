@@ -101,4 +101,78 @@ public class Sistema {
     public boolean isPublico() {
         return "ACTIVA".equals(estado) || "PARADA".equals(estado);
     }
+
+    /** Uma etapa do processo de um sistema, para a barra de progresso. */
+    public static class Etapa {
+        private final String nome;
+        private final String situacao; // feito, actual, erro ou pendente
+        private final String detalhe;
+
+        Etapa(String nome, String situacao, String detalhe) {
+            this.nome = nome;
+            this.situacao = situacao;
+            this.detalhe = detalhe;
+        }
+
+        public String getNome() { return nome; }
+        public String getSituacao() { return situacao; }
+        public String getDetalhe() { return detalhe; }
+
+        public String getSimbolo() {
+            return switch (situacao) {
+                case "feito" -> "✓";
+                case "erro" -> "✗";
+                case "actual" -> "●";
+                default -> "○";
+            };
+        }
+    }
+
+    /** Percentagem do processo concluída (0 a 100). */
+    public int getProgresso() {
+        return switch (estado) {
+            case "SUBMETIDA", "REJEITADA" -> 25;
+            case "VALIDADA", "FALHOU" -> 50;
+            case "ACTIVA" -> "NO_AR".equals(saude) || "LENTO".equals(saude) ? 100 : 75;
+            case "PARADA" -> 75;
+            default -> 0;
+        };
+    }
+
+    public boolean isProgressoComProblema() {
+        return "REJEITADA".equals(estado) || "FALHOU".equals(estado) || ("ACTIVA".equals(estado) && "EM_BAIXO".equals(saude));
+    }
+
+    /** As quatro etapas do processo: submetido, validado, aprovado e implantado, no ar. */
+    public java.util.List<Etapa> getEtapas() {
+        boolean validado = java.util.Set.of("VALIDADA", "ACTIVA", "PARADA", "FALHOU").contains(estado);
+        boolean implantado = "ACTIVA".equals(estado) || "PARADA".equals(estado);
+        Etapa submetido = new Etapa("Submetido", "feito", criadoEm == null ? "" : getCriadoEmTexto());
+        Etapa validacao = validado ? new Etapa("Validado", "feito", "O relatório não tem erros.")
+                : "REJEITADA".equals(estado) ? new Etapa("Validado", "erro", motivo == null ? "A validação falhou." : motivo)
+                : new Etapa("Validado", "actual", "A validar.");
+        Etapa aprovacao;
+        if (implantado) {
+            aprovacao = new Etapa("Aprovado e implantado", "feito", "Implantado no Tomcat.");
+        } else if ("FALHOU".equals(estado)) {
+            aprovacao = new Etapa("Aprovado e implantado", "erro", motivo == null ? "O deploy falhou." : motivo);
+        } else if ("VALIDADA".equals(estado)) {
+            aprovacao = new Etapa("Aprovado e implantado", "actual", "À espera da aprovação do administrador.");
+        } else {
+            aprovacao = new Etapa("Aprovado e implantado", "pendente", "");
+        }
+        Etapa noAr;
+        if ("ACTIVA".equals(estado) && ("NO_AR".equals(saude) || "LENTO".equals(saude))) {
+            noAr = new Etapa("No ar", "feito", "Última verificação: " + getVerificadoEmTexto());
+        } else if ("ACTIVA".equals(estado) && "EM_BAIXO".equals(saude)) {
+            noAr = new Etapa("No ar", "erro", "O sistema não responde.");
+        } else if ("ACTIVA".equals(estado)) {
+            noAr = new Etapa("No ar", "actual", "A aguardar a primeira verificação.");
+        } else if ("PARADA".equals(estado)) {
+            noAr = new Etapa("No ar", "pendente", "O sistema está parado.");
+        } else {
+            noAr = new Etapa("No ar", "pendente", "");
+        }
+        return java.util.List.of(submetido, validacao, aprovacao, noAr);
+    }
 }

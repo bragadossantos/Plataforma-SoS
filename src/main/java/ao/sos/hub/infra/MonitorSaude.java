@@ -2,6 +2,7 @@ package ao.sos.hub.infra;
 
 import ao.sos.hub.dao.SistemaDAO;
 import ao.sos.hub.model.Sistema;
+import ao.sos.hub.service.Eventos;
 import ao.sos.hub.util.Config;
 
 import java.net.URI;
@@ -76,7 +77,20 @@ public final class MonitorSaude {
         String estado = http >= 200 && http < 400 ? (ms > LIMITE_LENTO_MS ? "LENTO" : "NO_AR") : "EM_BAIXO";
         Integer latencia = http == 0 ? null : ms;
         SISTEMAS.registarSaude(s.getId(), estado, latencia);
+        if (!estado.equals(s.getSaude())) {
+            // Só as mudanças ficam no histórico do processo; senão haveria um evento por minuto.
+            Eventos.registar(s.getId(), "Monitor", "Estado de saúde: " + textoSaude(estado),
+                    latencia == null ? "Sem resposta." : latencia + " ms.");
+        }
         SISTEMAS.registarVerificacao(s.getId(), estado, latencia, http == 0 ? null : http);
+    }
+
+    private static String textoSaude(String estado) {
+        return switch (estado) {
+            case "NO_AR" -> "No ar";
+            case "LENTO" -> "Lento";
+            default -> "Em baixo";
+        };
     }
 
     /** Tenta /health e, se o sistema não o tiver (404), a página inicial. */

@@ -244,3 +244,41 @@ details[open] summary { margin-bottom: var(--esp-3); }
     .campo-duplo { grid-template-columns: 1fr; }
     .tabela th, .tabela td { padding: var(--esp-2); }
 }
+
+/* Progresso dos processos */
+
+.barra {
+    height: 10px;
+    overflow: hidden;
+    background: #e4e2dc;
+    border-radius: 5px;
+}
+
+.barra span { display: block; height: 100%; background: var(--cor-ok); }
+.barra--erro span { background: var(--cor-erro); }
+.barra--mini { width: 110px; height: 8px; margin-bottom: 2px; }
+
+.etapas { margin: var(--esp-3) 0 0; padding: 0; list-style: none; }
+
+.etapa {
+    display: flex;
+    gap: var(--esp-3);
+    padding: var(--esp-2) 0;
+    font-size: 14px;
+    border-bottom: 1px solid var(--cor-borda);
+}
+
+.etapa__simbolo { width: 18px; font-weight: 700; text-align: center; }
+.etapa--feito .etapa__simbolo { color: var(--cor-ok); }
+.etapa--erro .etapa__simbolo { color: var(--cor-erro); }
+.etapa--actual .etapa__simbolo { color: var(--cor-aviso); }
+.etapa--pendente { color: var(--cor-texto-2); }
+
+.grelha-permissoes { display: grid; gap: var(--esp-2); margin: var(--esp-3) 0; }
+.grelha-permissoes label { font-weight: 400; display: flex; gap: var(--esp-2); align-items: flex-start; }
+.grelha-permissoes input { width: auto; margin-top: 4px; }
+
+.linha-filtros { display: flex; flex-wrap: wrap; gap: var(--esp-3); align-items: flex-end; margin-bottom: var(--esp-4); }
+.linha-filtros .campo { margin-bottom: 0; }
+
+.grupo-permissoes { min-width: 0; margin: 0 0 var(--esp-3); padding: 0; border: 0; }

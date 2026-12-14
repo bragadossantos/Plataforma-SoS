@@ -1,5 +1,6 @@
 package ao.sos.hub.controller;
 
+import ao.sos.hub.model.Permissao;
 import ao.sos.hub.model.UserDTO;
 import ao.sos.hub.service.ErroNegocio;
 import ao.sos.hub.util.Csrf;
@@ -10,6 +11,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 import java.io.IOException;
+import java.util.Set;
 
 /** Base dos controladores da plataforma: vistas, mensagens "flash" e verificação do token CSRF. */
 public abstract class PaginaServlet extends HttpServlet {
@@ -20,6 +22,13 @@ public abstract class PaginaServlet extends HttpServlet {
     protected UserDTO utilizador(HttpServletRequest req) {
         HttpSession sessao = req.getSession(false);
         return sessao == null ? null : (UserDTO) sessao.getAttribute("utilizador");
+    }
+
+    /** Diz se o utilizador da sessão tem a permissão (o AuthFilter relê-as da BD em cada pedido). */
+    protected boolean tem(HttpServletRequest req, Permissao permissao) {
+        HttpSession sessao = req.getSession(false);
+        Object permissoes = sessao == null ? null : sessao.getAttribute("permissoes");
+        return permissoes instanceof Set<?> conjunto && conjunto.contains(permissao.name());
     }
 
     /** Mostra uma vista JSP. A mensagem flash pendente (se houver) passa para o pedido e é apagada. */

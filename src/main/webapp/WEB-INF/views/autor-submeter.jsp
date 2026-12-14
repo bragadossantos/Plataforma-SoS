@@ -91,5 +91,5 @@
     </form>
 </div>
 
-<script src="${base}/static/js/submeter.js"></script>
+<script src="${base}/static/js/submeter.js?v=${applicationScope.versaoRecursos}"></script>
 <jsp:include page="/WEB-INF/views/partials/fim.jsp" />

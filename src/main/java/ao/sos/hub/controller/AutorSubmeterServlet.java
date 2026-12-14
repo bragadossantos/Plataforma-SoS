@@ -1,10 +1,12 @@
 package ao.sos.hub.controller;
 
 import ao.sos.hub.dao.SistemaDAO;
+import ao.sos.hub.model.Permissao;
 import ao.sos.hub.model.Sistema;
 import ao.sos.hub.model.UserDTO;
 import ao.sos.hub.service.Auditar;
 import ao.sos.hub.service.ErroNegocio;
+import ao.sos.hub.service.Eventos;
 import ao.sos.hub.service.SubmissaoService;
 import ao.sos.hub.service.SubmissaoService.Pedido;
 import ao.sos.hub.service.SubmissaoService.Resultado;
@@ -49,10 +51,15 @@ public class AutorSubmeterServlet extends PaginaServlet {
             if (idDoSistema.isEmpty()) {
                 resultado = submissao.submeter(eu, pedido(req), war, sql);
                 Auditar.registar(req, "SUBMISSAO", "Sistema novo: " + parametro(req, "slug"));
+                Eventos.registar(req, resultado.sistemaId(), "Submetido", "Sistema submetido por " + eu.getNome() + ".");
+                Eventos.registar(req, resultado.sistemaId(), resultado.aprovado() ? "Validado" : "Rejeitado na validação",
+                        resultado.aprovado() ? "O relatório não tem erros." : "A validação encontrou erros.");
             } else {
                 Sistema s = sistemas.porId(numero(idDoSistema)).orElseThrow(() -> new ErroNegocio("O sistema não existe."));
-                resultado = submissao.novaVersao(eu, s, war, sql, parametro(req, "notas"));
+                resultado = submissao.novaVersao(eu, tem(req, Permissao.SISTEMAS_GERIR), s, war, sql, parametro(req, "notas"));
                 Auditar.registar(req, "NOVA_VERSAO", "Sistema " + s.getSlug());
+                Eventos.registar(req, s.getId(), "Nova versão submetida",
+                        resultado.aprovado() ? "Validada; à espera de aprovação." : "A validação encontrou erros.");
             }
             mensagem(req, resultado.aprovado() ? "ok" : "aviso", resultado.aprovado()
                     ? "Submissão recebida e validada. Aguarda a aprovação do administrador."

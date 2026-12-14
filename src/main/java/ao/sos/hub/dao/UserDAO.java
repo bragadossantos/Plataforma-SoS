@@ -6,6 +6,7 @@ import ao.sos.hub.util.Db;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -65,5 +66,51 @@ public class UserDAO {
     public boolean existeEmailOuNumero(String email, String numeroEstudante) {
         return Db.contar("SELECT COUNT(*) FROM utilizadores WHERE email = ? OR numero_estudante = ?",
                 email.toLowerCase(), numeroEstudante) > 0;
+    }
+
+    /** Pesquisa para a gestão de utilizadores: texto (nome, email ou nº), estado e perfil são opcionais. */
+    public List<UserDTO> pesquisar(String texto, String estado, String perfil) {
+        StringBuilder sql = new StringBuilder("SELECT " + COLUNAS + " FROM utilizadores WHERE 1 = 1 ");
+        List<Object> parametros = new ArrayList<>();
+        if (texto != null && !texto.isBlank()) {
+            sql.append("AND (nome LIKE ? OR email LIKE ? OR numero_estudante LIKE ?) ");
+            String padrao = "%" + texto.trim() + "%";
+            parametros.add(padrao);
+            parametros.add(padrao);
+            parametros.add(padrao);
+        }
+        if (estado != null && !estado.isBlank()) {
+            sql.append("AND estado = ? ");
+            parametros.add(estado);
+        }
+        if (perfil != null && !perfil.isBlank()) {
+            sql.append("AND papel = ? ");
+            parametros.add(perfil);
+        }
+        sql.append("ORDER BY FIELD(estado, 'PENDENTE', 'ACTIVO', 'BLOQUEADO'), nome");
+        return Db.listar(sql.toString(), UserDAO::mapear, parametros.toArray());
+    }
+
+    public void actualizarDados(long id, String nome, String numeroEstudante, String email, String perfil) {
+        Db.executar("UPDATE utilizadores SET nome = ?, numero_estudante = ?, email = ?, papel = ? WHERE id = ?",
+                nome, numeroEstudante, email.toLowerCase(), perfil, id);
+    }
+
+    public void apagar(long id) {
+        Db.executar("DELETE FROM utilizadores WHERE id = ?", id);
+    }
+
+    /** Quantos administradores activos existem (a plataforma nunca pode ficar sem nenhum). */
+    public long contarAdministradoresActivos() {
+        return Db.contar("SELECT COUNT(*) FROM utilizadores WHERE papel = 'ADMIN' AND estado = 'ACTIVO'");
+    }
+
+    public boolean existeOutroComEmailOuNumero(long id, String email, String numeroEstudante) {
+        return Db.contar("SELECT COUNT(*) FROM utilizadores WHERE id <> ? AND (email = ? OR numero_estudante = ?)",
+                id, email.toLowerCase(), numeroEstudante) > 0;
+    }
+
+    public long contarSistemasDoAutor(long id) {
+        return Db.contar("SELECT COUNT(*) FROM sistemas WHERE autor_id = ?", id);
     }
 }

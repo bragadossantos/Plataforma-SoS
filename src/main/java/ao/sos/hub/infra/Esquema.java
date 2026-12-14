@@ -1,5 +1,6 @@
 package ao.sos.hub.infra;
 
+import ao.sos.hub.model.Permissao;
 import ao.sos.hub.util.Db;
 import ao.sos.hub.util.ErroPlataforma;
 
@@ -29,6 +30,7 @@ public final class Esquema {
 
     public static void iniciar() {
         criarTabelas();
+        migrarPerfis();
         if (Db.contar("SELECT COUNT(*) FROM utilizadores") == 0) {
             Db.executar("INSERT INTO utilizadores (nome, numero_estudante, email, password_hash, papel, estado) VALUES (?, ?, ?, ?, ?, ?)",
                     "Adriano Tchiloya", "2024001", "adriano.tchiloya@isptec.co.ao", HASH_ADMIN, "ADMIN", "ACTIVO");
@@ -37,6 +39,30 @@ public final class Esquema {
             Db.executar("INSERT INTO utilizadores (nome, numero_estudante, email, password_hash, papel, estado) VALUES (?, ?, ?, ?, ?, ?)",
                     "Colega Farmacia", "2024089", "farmacia.autor@isptec.co.ao", HASH_FARMACIA, "AUTOR", "PENDENTE");
             LOG.info("BD vazia: criadas as contas de demonstração.");
+        }
+    }
+
+    /**
+     * Garante os perfis base e as suas permissões, e liga utilizadores.papel a perfis.codigo. É idempotente:
+     * serve para uma BD nova e para uma BD criada antes de existirem perfis (onde papel era um ENUM).
+     */
+    private static void migrarPerfis() {
+        if (Db.contar("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() "
+                + "AND TABLE_NAME = 'utilizadores' AND COLUMN_NAME = 'papel' AND DATA_TYPE = 'enum'") > 0) {
+            Db.executar("ALTER TABLE utilizadores MODIFY papel VARCHAR(30) NOT NULL DEFAULT 'AUTOR'");
+        }
+        Db.executar("INSERT IGNORE INTO perfis (codigo, nome, descricao, sistema) VALUES ('ADMIN', 'Administrador', 'Acesso total à plataforma.', TRUE)");
+        // O AUTOR só recebe a permissão inicial quando é criado; depois o administrador pode alterá-la.
+        int autorNovo = Db.executar("INSERT IGNORE INTO perfis (codigo, nome, descricao, sistema) VALUES ('AUTOR', 'Autor', 'Submete e acompanha os seus sistemas.', TRUE)");
+        if (autorNovo > 0) {
+            Db.executar("INSERT IGNORE INTO perfil_permissoes (perfil, permissao) VALUES ('AUTOR', ?)", Permissao.SISTEMAS_SUBMETER.name());
+        }
+        for (Permissao permissao : Permissao.values()) {
+            Db.executar("INSERT IGNORE INTO perfil_permissoes (perfil, permissao) VALUES ('ADMIN', ?)", permissao.name());
+        }
+        if (Db.contar("SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() "
+                + "AND TABLE_NAME = 'utilizadores' AND CONSTRAINT_NAME = 'fk_utilizador_perfil'") == 0) {
+            Db.executar("ALTER TABLE utilizadores ADD CONSTRAINT fk_utilizador_perfil FOREIGN KEY (papel) REFERENCES perfis (codigo)");
         }
     }
 

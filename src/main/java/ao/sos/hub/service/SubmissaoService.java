@@ -78,8 +78,8 @@ public class SubmissaoService {
     }
 
     /** Submete uma nova versão de um sistema interno já existente. */
-    public Resultado novaVersao(UserDTO autor, Sistema s, Upload war, Upload sql, String notas) {
-        if (!autor.isAdmin() && s.getAutorId() != autor.getId()) {
+    public Resultado novaVersao(UserDTO autor, boolean podeGerirTodos, Sistema s, Upload war, Upload sql, String notas) {
+        if (!podeGerirTodos && s.getAutorId() != autor.getId()) {
             throw new ErroNegocio("Só o autor do sistema pode submeter uma nova versão.");
         }
         if (s.isExterno()) {
@@ -204,5 +204,19 @@ public class SubmissaoService {
 
     private static String vazioParaNulo(String texto) {
         return texto == null || texto.isBlank() ? null : texto.trim();
+    }
+
+    /** Actualização de um processo: o autor (ou quem gere todos os sistemas) corrige os dados; o slug não muda. */
+    public void actualizarDados(UserDTO quem, boolean podeGerirTodos, Sistema s, Pedido p) {
+        if (!podeGerirTodos && s.getAutorId() != quem.getId()) {
+            throw new ErroNegocio("Só o autor do sistema pode alterar os seus dados.");
+        }
+        if ("REMOVIDA".equals(s.getEstado())) {
+            throw new ErroNegocio("Este sistema foi removido.");
+        }
+        validarCampos(new Pedido(s.getSlug(), p.nome(), p.descricao(), p.categoria(), s.getTipo(), p.urlExterna(),
+                p.demoCredenciais(), p.autores()));
+        sistemas.actualizarDados(s.getId(), p.nome().trim(), p.descricao().trim(), categoria(p.categoria()),
+                s.isExterno() ? p.urlExterna().trim() : null, vazioParaNulo(p.demoCredenciais()), p.autores().trim());
     }
 }
