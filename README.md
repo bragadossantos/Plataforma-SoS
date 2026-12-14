@@ -80,7 +80,17 @@ Na primeira execução a aplicação cria as tabelas e as contas de demonstraç�
 ADMIN_PASS='...' TESTAR_BD=1 ./scripts/testar-plataforma.sh
 ```
 O teste percorre o ciclo real: registo, aprovação, submissão do `.war`, validação, deploy no Tomcat,
-monitorização, parar/iniciar/remover e auditoria (52 verificações).
+monitorização, parar/iniciar/remover e auditoria (90 verificações).
+
+### Módulos transversais exigidos pelo professor (prova de Janeiro de 2027)
+
+| Módulo | Onde está na plataforma |
+|---|---|
+| **Autenticação e segurança**: registo, login e controlo de acessos | `/registo`, `/login`, `/logout`; palavras-passe com PBKDF2, token CSRF, sessão segura, bloqueio por tentativas; `AuthFilter` exige uma permissão por área |
+| **Administração**: utilizadores, perfis e permissões | `/admin/contas` (criar, pesquisar, editar, perfil, activar, bloquear, eliminar, repor password), `/admin/perfis` (perfis e matriz de permissões) |
+| **Gestão operacional**: registo, consulta, actualização e progresso dos processos | `/autor/submeter` (registo), listas com pesquisa e filtros (consulta), `/autor/sistemas/<id>/editar` e novas versões (actualização), barra de progresso por etapas e histórico de eventos (acompanhamento) |
+
+Ver a ficha [T06](docs/tarefas/T06-modulos-transversais.md).
 
 ### O que a plataforma faz
 
@@ -88,7 +98,7 @@ monitorização, parar/iniciar/remover e auditoria (52 verificações).
 |---|---|---|
 | Visitante | `/` e `/sistemas/<slug>` | vê os sistemas, o estado (No ar, Lento, Em baixo, Parado) e abre-os em `/<slug>/` |
 | Autor | `/registo`, `/autor/submeter`, `/autor/sistemas` | cria conta (fica pendente), submete `.war` + `.sql`, vê o relatório de validação, envia novas versões |
-| Administrador | `/admin/contas`, `/admin/sistemas`, `/admin/auditoria` | aprova contas e versões, implanta, pára, inicia, recarrega, remove, cria a base `sos_<slug>` do colega, repõe passwords |
+| Administrador | `/admin/contas`, `/admin/perfis`, `/admin/sistemas`, `/admin/auditoria` | gere utilizadores, perfis e permissões, aprova versões, implanta, pára, inicia, recarrega, remove, cria a base `sos_<slug>` do colega |
 
 As contas de demonstração (criadas só numa BD vazia) são `adriano.tchiloya@isptec.co.ao` (administrador),
 `biblioteca.autor@isptec.co.ao` (autor) e `farmacia.autor@isptec.co.ao` (autor, pendente). As passwords

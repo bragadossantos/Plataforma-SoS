@@ -9,7 +9,8 @@ Uma ficha por tarefa, criada a partir de [`_MODELO.md`](_MODELO.md). Nome: `TNN-
 | [T01](T01-avaliacao1-ambiente-userdto.md) | Avaliação 1: Ambiente (IDE, Tomcat) e UserDTO | Próxima aula | Em curso | `v0.1.0` |
 | [T03](T03-avaliacao3-paginas-jsp.md) | Avaliação 3: Modelo de páginas JSP funcional | *a confirmar* | Em curso | — |
 | [T04](T04-avaliacao4-login.md) | Avaliação 4: Ecrã de login da plataforma | 2026-11-26 | Em curso | — |
-| [T05](T05-plataforma-completa.md) | Entrega final: plataforma completa | 2026-12-14 | Em curso | — |
+| [T05](T05-plataforma-completa.md) | Entrega final: plataforma completa | 2026-12-14 | Feita | — |
+| [T06](T06-modulos-transversais.md) | Módulos transversais do professor (prova de Janeiro de 2027) | Janeiro de 2027 | Feita | — |
 
 ## Matriz de rastreabilidade
 
@@ -31,3 +32,5 @@ Liga cada requisito pedido pelo professor ao requisito do sistema (`docs/REQUISI
 | T04-R3 (painel, logout, filtro) | RF02, RF04 | `PainelServlet`, `LogoutServlet`, `AuthFilter` | `/painel` sem login volta ao `/login` |
 | T04-R4 (execução no Tomcat) | RNF01 | `target/ROOT.war` | `http://localhost:8081/login` |
 | T04-R5 (UserDTO/UserDAO) | RF02 | `UserDTO.semSenha()`, `UserDAO.procurarPorIdentificador` | pendente da BD |
+| T06-R3 a R6 (acessos, utilizadores, perfis, permissões) | RF03, RF04, RF05 | `AuthFilter`, `AdminContasServlet`, `AdminPerfisServlet`, `PerfilService` | `/admin/perfis`, `/admin/contas` |
+| T06-R7 a R10 (registo, consulta, actualização e progresso dos processos) | RF20, RF24, RF33 | `AutorSistemasServlet`, `SistemaDAO.pesquisar`, `EventoDAO`, `partials/progresso.jsp` | detalhe do sistema |
