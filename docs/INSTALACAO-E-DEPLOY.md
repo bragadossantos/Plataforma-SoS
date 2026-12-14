@@ -9,7 +9,7 @@ Três ambientes:
 | **Nuvem** (opcional) | VM gratuita (Oracle Cloud) ou túnel | acesso pela internet, de qualquer sítio |
 
 > **Atalho para o ambiente local:** `.\scripts\sos.ps1 tudo` (ver o [README](../README.md)) cria um MySQL e um
-> Tomcat próprios do projecto (portas 3307 e 8081), compila e implanta, sem mexer na tua instalação.
+> Tomcat próprios do projecto (portas 3317 e 8081), compila e implanta, sem mexer na tua instalação.
 > Estado da máquina (verificado em 14/12/2026): JDK 22, Maven 3.10 e Tomcat 10.1 em `C:\dev`, Git e GitHub CLI
 > instalados; o projecto compila com `--release 17`.
 >

@@ -56,7 +56,7 @@ A documentação detalhada encontra-se na pasta [`docs/`](docs/):
 ```
 
 Na primeira vez o script cria, em `%USERPROFILE%\.sos\` (fora do Git):
-* um **MySQL próprio** do projecto na porta **3307** (não toca no teu serviço MySQL), com a base `sos` e o utilizador `sos_app`;
+* um **MySQL próprio** do projecto na porta **3317** (não toca no teu serviço MySQL nem no do XAMPP; o script recusa-se a mexer num MySQL que não seja o dele), com a base `sos` e o utilizador `sos_app`;
 * um **Tomcat próprio** na porta **8081** (a 8080 pode estar ocupada, ex.: XAMPP) com o *Tomcat Manager* activo para a plataforma;
 * o ficheiro `sos.properties` com todas as ligações e passwords geradas.
 

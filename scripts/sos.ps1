@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  Ambiente local da Plataforma SoS: MySQL próprio (porta 3307), Tomcat 10 próprio com o Manager activo,
+  Ambiente local da Plataforma SoS: MySQL próprio (porta 3317), Tomcat 10 próprio com o Manager activo,
   build e deploy do ROOT.war. Tudo fica em %USERPROFILE%\.sos (fora do repositório e do Git).
 
 .EXAMPLE
@@ -14,7 +14,7 @@ param(
     [ValidateSet('tudo', 'bd', 'compilar', 'tomcat', 'parar', 'estado')]
     [string]$Accao = 'tudo',
     [int]$Porta = 8081,
-    [int]$PortaBd = 3307
+    [int]$PortaBd = 3317
 )
 
 $ErrorActionPreference = 'Stop'
@@ -64,6 +64,18 @@ function Gravar-Config($valores) {
     [IO.File]::WriteAllLines($Config, $linhas, (New-Object Text.UTF8Encoding($false)))
 }
 
+# Confirma que o servidor da porta é o NOSSO (pela pasta de dados) antes de lhe dar ordens. Portas como a 3307
+# são muitas vezes usadas pelo MySQL do XAMPP, e nunca se pode criar bases nem mudar passwords noutro servidor.
+function Servidor-EhNosso {
+    $mysql = Join-Path (Achar-Mysql) 'bin\mysql.exe'
+    $env:MYSQL_PWD = if (Test-Path $SegredoRoot) { (Get-Content $SegredoRoot -Raw).Trim() } else { '' }
+    $r = Executar $mysql @('--protocol=tcp', '-h127.0.0.1', "-P$PortaBd", '-uroot', '-N', '-B', '-e', 'SELECT @@datadir')
+    $env:MYSQL_PWD = $null
+    if ($r.Codigo -ne 0) { return $false }
+    $obtido = ($r.Saida.Trim() -replace '/', '\').TrimEnd('\')
+    return $obtido -ieq $DadosBd.TrimEnd('\')
+}
+
 function Achar-Mysql {
     $pastas = @(Get-ChildItem 'C:\Program Files\MySQL' -Directory -Filter 'MySQL Server*' -ErrorAction SilentlyContinue)
     if ($pastas.Count -eq 0) { throw 'MySQL Server não encontrado em C:\Program Files\MySQL.' }
@@ -88,7 +100,11 @@ function Iniciar-Bd {
         if ($r.Codigo -ne 0) { throw "Falhou a inicialização do MySQL próprio:`n$($r.Saida)" }
     }
 
-    if (-not (Porta-Aberta $PortaBd)) {
+    $ocupada = Porta-Aberta $PortaBd
+    if ($ocupada -and ($primeira -or -not (Servidor-EhNosso))) {
+        throw "A porta $PortaBd já está ocupada por outro servidor MySQL (por exemplo o do XAMPP). Não lhe toco. Usa outra porta: .\scripts\sos.ps1 tudo -PortaBd 3318"
+    }
+    if (-not $ocupada) {
         Escrever "A arrancar o MySQL próprio na porta $PortaBd..."
         Start-Process -FilePath $mysqld -WindowStyle Hidden `
             -ArgumentList @("--basedir=`"$base`"", "--datadir=`"$DadosBd`"", "--port=$PortaBd", '--bind-address=127.0.0.1', '--mysqlx=OFF', '--console') `
@@ -197,7 +213,7 @@ function Parar-Tudo {
         Executar "$home_\bin\catalina.bat" @('stop') | Out-Null
         Escrever 'Tomcat parado.'
     }
-    if ((Porta-Aberta $PortaBd) -and (Test-Path $SegredoRoot)) {
+    if ((Porta-Aberta $PortaBd) -and (Test-Path $SegredoRoot) -and (Servidor-EhNosso)) {
         $mysqladmin = Join-Path (Achar-Mysql) 'bin\mysqladmin.exe'
         $env:MYSQL_PWD = (Get-Content $SegredoRoot -Raw).Trim()
         Executar $mysqladmin @('--protocol=tcp', '-h127.0.0.1', "-P$PortaBd", '-uroot', 'shutdown') | Out-Null

@@ -36,7 +36,7 @@ versão anterior, RF32 sincronizar o estado com `/manager/text/list`.
 ## Decisões
 
 - **Sem depender do MySQL do sistema.** O MySQL `MySQL80` do computador tem palavra-passe desconhecida; o
-  projecto usa um MySQL próprio (porta 3307) criado por `scripts/sos.ps1`. Em produção basta apontar `db.url`.
+  projecto usa um MySQL próprio (porta 3317, longe da 3307 que o XAMPP costuma usar) criado por `scripts/sos.ps1`. Em produção basta apontar `db.url`.
 - **Configuração fora do código e do Git:** `~/.sos/sos.properties` (gerado), variáveis `SOS_*` ou JNDI.
 - **Contas na BD** (`utilizadores`), password com PBKDF2, estado PENDENTE/ACTIVO/BLOQUEADO. O filtro relê a
   conta em cada pedido, por isso bloquear uma conta tem efeito imediato.
