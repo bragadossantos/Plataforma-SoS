@@ -8,8 +8,14 @@ Três ambientes:
 | **VM** | Ubuntu Server dentro do VMware/VirtualBox | demonstração na sala, colegas na mesma rede |
 | **Nuvem** (opcional) | VM gratuita (Oracle Cloud) ou túnel | acesso pela internet, de qualquer sítio |
 
-> Estado actual da tua máquina (verificado em 08/11/2026): JDK 22 instalado, Git e GitHub CLI instalados,
-> **Maven e Tomcat por instalar**.
+> **Atalho para o ambiente local:** `.\scripts\sos.ps1 tudo` (ver o [README](../README.md)) cria um MySQL e um
+> Tomcat próprios do projecto (portas 3317 e 8081), compila e implanta, sem mexer na tua instalação.
+> Estado da máquina (verificado em 14/12/2026): JDK 22, Maven 3.10 e Tomcat 10.1 em `C:\dev`, Git e GitHub CLI
+> instalados; o projecto compila com `--release 17`.
+>
+> A plataforma lê a configuração (por esta ordem) de variáveis `SOS_*`, de `SOS_CONFIG` ou de
+> `~/.sos/sos.properties`, e usa o `DataSource` JNDI `java:comp/env/jdbc/sos` se o Tomcat o fornecer (secção 1.4).
+> Na VM, cria um `sos.properties` ao lado do Tomcat e aponta `SOS_CONFIG` para ele.
 
 ---
 
