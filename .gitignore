@@ -27,3 +27,6 @@ nb-configuration.xml
 Thumbs.db
 .DS_Store
 
+
+# Ferramentas de automação do navegador
+.playwright-mcp/

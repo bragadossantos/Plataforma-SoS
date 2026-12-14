@@ -30,10 +30,10 @@
 
 ## Decisões
 
-- **Contas em memória por agora.** O MySQL local recusou as credenciais testadas, por isso a BD não está
-  ligada. As contas estão em `UtilizadorDAO` só com **hashes PBKDF2**; as passwords em texto não estão no
-  repositório. O `UserDAO` já sabe ler as contas do MySQL; para ligar basta correr `docs/sql/T04-sos.sql`
-  e arrancar o Tomcat com `SOS_AUTH_FONTE=bd` e `SOS_DB_PASSWORD`. **Este caminho ainda não foi testado.**
+- **Contas na base de dados (actualizado na T05).** Na entrega do login as contas estavam em memória
+  porque o MySQL do sistema recusava as credenciais. Hoje vivem na tabela `utilizadores` (MySQL), lidas pelo
+  `UserDAO`; só os **hashes PBKDF2** existem no código/repositório (`infra/Esquema`) e as passwords em texto
+  foram entregues ao aluno fora do repositório.
 - **Mensagem única para "conta inexistente" e "password errada"**, e o mesmo tempo de resposta nos dois
   casos, para não revelar que contas existem.
 - **Conta inactiva** só é revelada a quem sabe a password.
@@ -53,7 +53,7 @@
 - [x] T04-R2: password errada dá erro; password certa entra; conta inactiva não entra; 5 falhas bloqueiam.
 - [x] T04-R3: sem login, `/painel` redireciona para `/login`; depois de sair, o painel deixa de abrir.
 - [x] T04-R4: fluxo completo testado em Tomcat 10 (roteiro de testes com `curl`).
-- [ ] T04-R5: login a partir do MySQL (`SOS_AUTH_FONTE=bd`) — **pendente das credenciais da BD**.
+- [x] T04-R5: login a partir do MySQL, testado em `scripts/testar-plataforma.sh`.
 
 ## Notas para a defesa
 
@@ -63,8 +63,7 @@
   terceiros não o conhece, por isso não consegue submeter o formulário por nós.
 - **Fixação de sessão:** mudar o identificador da sessão no login impede que alguém use um
   identificador que combinou antes com a vítima.
-- Limitações conhecidas: contas em memória; bloqueio perde-se ao reiniciar; sem registo de contas nem
-  recuperação de password (RF01 e RF05 são fases seguintes); sem HTTPS em desenvolvimento.
+- Limitações conhecidas: o bloqueio por tentativas perde-se ao reiniciar; sem HTTPS em desenvolvimento.
 
 ## Registo
 
