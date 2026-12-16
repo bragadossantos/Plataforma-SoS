@@ -33,10 +33,10 @@ public class UserDAO {
 			Class.forName("com.mysql.jdbc.Driver");
 			connection = DriverManager.getConnection(jdbcURL, jdbcUsername, jdbcPassword);
 		} catch (SQLException e) {
-			// TODO Auto-generated catch block
+			// TODO Bloco catch gerado automaticamente
 			e.printStackTrace();
 		} catch (ClassNotFoundException e) {
-			// TODO Auto-generated catch block
+			// TODO Bloco catch gerado automaticamente
 			e.printStackTrace();
 		}
 		return connection;
@@ -44,7 +44,7 @@ public class UserDAO {
 
 	public void insertUser(User user) throws SQLException {
 		System.out.println(INSERT_USERS_SQL);
-		// try-with-resource statement will auto close the connection.
+		// O try-with-resources fecha a ligação automaticamente.
 		try (Connection connection = getConnection();
 				PreparedStatement preparedStatement = connection.prepareStatement(INSERT_USERS_SQL)) {
 			preparedStatement.setString(1, user.getName());
@@ -59,16 +59,16 @@ public class UserDAO {
 
 	public User selectUser(int id) {
 		User user = null;
-		// Step 1: Establishing a Connection
+		// Passo 1: Estabelecer a ligação
 		try (Connection connection = getConnection();
-				// Step 2:Create a statement using connection object
+				// Passo 2: Criar o statement a partir do objecto de ligação
 				PreparedStatement preparedStatement = connection.prepareStatement(SELECT_USER_BY_ID);) {
 			preparedStatement.setInt(1, id);
 			System.out.println(preparedStatement);
-			// Step 3: Execute the query or update query
+			// Passo 3: Executar a consulta ou a actualização
 			ResultSet rs = preparedStatement.executeQuery();
 
-			// Step 4: Process the ResultSet object.
+			// Passo 4: Processar o objecto ResultSet.
 			while (rs.next()) {
 				String name = rs.getString("name");
 				String email = rs.getString("email");
@@ -83,18 +83,18 @@ public class UserDAO {
 
 	public List<User> selectAllUsers() {
 
-		// using try-with-resources to avoid closing resources (boiler plate code)
+		// Usa try-with-resources para evitar fechar os recursos manualmente (código repetitivo)
 		List<User> users = new ArrayList<>();
-		// Step 1: Establishing a Connection
+		// Passo 1: Estabelecer a ligação
 		try (Connection connection = getConnection();
 
-				// Step 2:Create a statement using connection object
+				// Passo 2: Criar o statement a partir do objecto de ligação
 			PreparedStatement preparedStatement = connection.prepareStatement(SELECT_ALL_USERS);) {
 			System.out.println(preparedStatement);
-			// Step 3: Execute the query or update query
+			// Passo 3: Executar a consulta ou a actualização
 			ResultSet rs = preparedStatement.executeQuery();
 
-			// Step 4: Process the ResultSet object.
+			// Passo 4: Processar o objecto ResultSet.
 			while (rs.next()) {
 				int id = rs.getInt("id");
 				String name = rs.getString("name");

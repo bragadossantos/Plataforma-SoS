@@ -8,8 +8,8 @@
 | Milestone | Entrega final |
 | Issue-mãe | #18 |
 | Branch(es) | `feature/16-plataforma-completa` (PR #17) |
-| Tag de entrega | *a definir* |
-| Estado | Feito (a aguardar a prova de Janeiro de 2027) |
+| Tag de entrega | `v1.0.0` |
+| Estado | Entregue (v1.0.0 — pronta para a prova de Janeiro de 2027) |
 
 ## Enunciado (literal)
 

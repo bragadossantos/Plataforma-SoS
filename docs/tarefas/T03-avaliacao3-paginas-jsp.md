@@ -8,21 +8,21 @@
 | Milestone | Avaliação 3 |
 | Issue-mãe | *por criar* |
 | Branch(es) | *por criar* (`feature/<nº>-avaliacao3-paginas-jsp`) |
-| Tag de entrega | *a definir* |
-| Estado | Por iniciar — a aguardar confirmação do plano |
+| Tag de entrega | `v1.0.0` |
+| Estado | Feita |
 
 ## Enunciado (literal)
 
 > **A confirmar com o aluno.** O enunciado exacto do professor ainda não foi colado.
 > Descrição dada pelo aluno: *"terceira avaliação: modelo de páginas JSP funcional"*, a partir do
-> código do ficheiro [`Projecto_Servlet_JSP.txt`](../../Projecto_Servlet_JSP.txt).
+> código do ficheiro [`Projecto_Servlet_JSP.txt`](../referencias/Projecto_Servlet_JSP.txt).
 
 ## O que o ficheiro do professor contém
 
 | Bloco no `Projecto_Servlet_JSP.txt` | Linhas | Pertence a |
 |---|---|---|
 | `User` (modelo) | 3–54 | T01/T02 (já feito como `UserDTO`) |
-| `UserDAO` | 58–213 | T02 (já copiado em `ClasseDAO.java`) |
+| `UserDAO` | 58–213 | T02 (já copiado em `docs/referencias/ClasseDAO.java`) |
 | `UserServlet.java` (controller) | 216–334 | necessário para as páginas funcionarem |
 | `Error.jsp` | 336–353 | **T03** |
 | `user-form.jsp` | 356–436 | **T03** |
