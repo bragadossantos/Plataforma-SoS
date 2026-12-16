@@ -6,11 +6,11 @@ Uma ficha por tarefa, criada a partir de [`_MODELO.md`](_MODELO.md). Nome: `TNN-
 
 | Tarefa | Título | Prazo | Estado | Tag |
 |---|---|---|---|---|
-| [T01](T01-avaliacao1-ambiente-userdto.md) | Avaliação 1: Ambiente (IDE, Tomcat) e UserDTO | Próxima aula | Em curso | `v0.1.0` |
-| [T03](T03-avaliacao3-paginas-jsp.md) | Avaliação 3: Modelo de páginas JSP funcional | *a confirmar* | Em curso | — |
-| [T04](T04-avaliacao4-login.md) | Avaliação 4: Ecrã de login da plataforma | 2026-11-26 | Em curso | — |
-| [T05](T05-plataforma-completa.md) | Entrega final: plataforma completa | 2026-12-14 | Feita | — |
-| [T06](T06-modulos-transversais.md) | Módulos transversais do professor (prova de Janeiro de 2027) | Janeiro de 2027 | Feita | — |
+| [T01](T01-avaliacao1-ambiente-userdto.md) | Avaliação 1: Ambiente (IDE, Tomcat) e UserDTO | Próxima aula | Feita | `v1.0.0` |
+| [T03](T03-avaliacao3-paginas-jsp.md) | Avaliação 3: Modelo de páginas JSP funcional | *entregue* | Feita | `v1.0.0` |
+| [T04](T04-avaliacao4-login.md) | Avaliação 4: Ecrã de login da plataforma | 2026-11-26 | Feita | `v1.0.0` |
+| [T05](T05-plataforma-completa.md) | Entrega final: plataforma completa | 2026-12-14 | Feita | `v1.0.0` |
+| [T06](T06-modulos-transversais.md) | Módulos transversais do professor (prova de Janeiro de 2027) | Janeiro de 2027 | Feita | `v1.0.0` |
 
 ## Matriz de rastreabilidade
 

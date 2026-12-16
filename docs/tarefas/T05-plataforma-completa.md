@@ -8,8 +8,8 @@
 | Milestone | Entrega final |
 | Issue-mãe | #16 |
 | Branch(es) | `feature/16-plataforma-completa` |
-| Tag de entrega | *a definir* |
-| Estado | Pronta para entrega (a aguardar as instruções finais do professor) |
+| Tag de entrega | `v1.0.0` |
+| Estado | Entregue (v1.0.0) |
 
 ## Enunciado
 
